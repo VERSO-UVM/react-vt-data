@@ -21,7 +21,7 @@ export const TEAM: TeamMember[] = [
   {
     name: 'Ian Sargent',
     role: 'Data Scientist, Leahy Center for Rural Studies',
-    bio: 'Ian serves as the Data Specialist with the Open Research Community Accelerator (ORCA), a program that enables undergraduate students to contribute to community-engaged projects. As an analyst, he develops a community-focused tool that combines Census, zoning, infrastructure, and flood data to inform Vermont towns on their housing and policy priorities. Ian is also a UVM undergraduate majoring in Statistics with minors in Psychology and Mathematics.',
+    bio: 'Ian serves as a Data Scientist with the Leahy Institute for Rural Partnerships at the University of Vermont, where he continues to develop the Vermont Data Collaborative (VDC). His work focuses on database maintenance and web development to help Vermont communities understand local housing, land use, and policy challenges. Ian holds a B.S. in Statistics from the University of Vermont, with minors in Psychology and Mathematics.',
     image: '/images/our-team/Ian_Sargent.jpg',
   },
   {
