@@ -78,9 +78,9 @@ const BAR_COLORS = {
   other: '#b3c0cc',
 };
 
-// The profile interest (INTEREST_OPTIONS) each topic falls under. AddChart
-// hides the Add button when a chart's categories match none of the user's
-// interests, so the raw topic names can't be used as categories.
+// The profile interest (INTEREST_OPTIONS) each topic falls under. The working
+// report groups charts into sections by these, so the raw topic names can't be
+// used as categories.
 const TOPIC_INTERESTS: Record<string, Interest> = {
   Population: 'Demographics',
   'Educational attainment': 'Education',
