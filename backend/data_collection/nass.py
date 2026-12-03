@@ -11,6 +11,7 @@ load_dotenv()
 
 API_KEY = os.environ.get("NASS_API_KEY")
 
+YEARS = range(1997, 2022, 5)
 
 if API_KEY is None:
     print("API key not found")
@@ -25,7 +26,7 @@ count_url = "https://quickstats.nass.usda.gov/api/get_counts/"
 Params = dict[str, str | int | None]
 
 
-def build_request(source: str, **kwargs: str | int) -> Params:
+def build_request(source: str, year, **kwargs: str | int) -> Params:
     params: Params = {
         "key": API_KEY,
         "format": "JSON",
@@ -120,38 +121,39 @@ filters_census = {
 def run_filter(years, source="CENSUS", **filters) -> pd.DataFrame:
 
     filters.setdefault("agg_level_desc", "STATE")
-    try:
-        params = build_request(source, year=years, **filters)
+    for year in years:
+        try:
+            params = build_request(source, year, **filters)
 
-        table_name = get_table_name(params)
+            table_name = get_table_name(params)
 
-        count = get_record_count(count_url, params)
+            count = get_record_count(count_url, params)
 
-        if count == 0:
-            print(f"no data: {table_name}")
-        if count > 50000:
-            print(f"TOO LARGE ({count}): {table_name}")
-        else:
-            # return get_NASS_data(params, table_name)
-            df = get_NASS_data(params, table_name)
-            print(df)
+            if count == 0:
+                print(f"no data: {table_name}")
+            if count > 50000:
+                print(f"TOO LARGE ({count}): {table_name}")
+            else:
+                # return get_NASS_data(params, table_name)
+                df = get_NASS_data(params, table_name)
+                print(df)
 
-        print(f"OK ({count}): {table_name}")
+            print(f"OK ({count}): {table_name}")
 
-    except (
-        requests.RequestException,
-        requests.JSONDecodeError,
-        KeyError,
-        ValueError,
-    ) as e:
-        print(f"FAILED {table_name}: {type(e).__name__}: {e}")
-    time.sleep(2)
+        except (
+            requests.RequestException,
+            requests.JSONDecodeError,
+            KeyError,
+            ValueError,
+        ) as e:
+            print(f"FAILED {table_name}: {type(e).__name__}: {e}")
+        time.sleep(2)
 
 
-def collect(year=2007):
+def collect(years=YEARS):
     for name, filters in filters_census.items():
         print(f"Collecting: {name}")
-        run_filter(year, **filters)
+        run_filter(years, **filters)
 
 
 if __name__ == "__main__":
