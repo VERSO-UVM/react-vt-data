@@ -36,6 +36,9 @@ def build_request(source: str, **kwargs: str | int) -> Params:
     for key, value in kwargs.items():
         params[key] = value
 
+    print("REQUEST PARAMETERS:")
+    print({k: v for k, v in params.items() if k != "key"})
+
     return params
 
 
@@ -103,13 +106,13 @@ filters_census = {
         "sector_desc": "ECONOMICS",
         "group_desc": "FARMS & LAND & ASSETS",
         "commodity_desc": "FARM OPERATIONS",
-        "unit_desc": "NUMBER OF OPERATIONS",
+        "short_desc": "FARM OPERATIONS - NUMBER OF OPERATIONS",
     },
     "acres_op": {
         "sector_desc": "ECONOMICS",
-        "group_desc": "FARMS & LAND & ASSETS",
-        "commodity_desc": "FARM OPERATIONS",
-        "unit_desc": "ACRES OPERATED",
+        # "group_desc": "FARMS & LAND & ASSETS",
+        # "commodity_desc": "FARM OPERATIONS",
+        # "unit_desc": "ACRES OPERATED",
     },
 }
 
