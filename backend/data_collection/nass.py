@@ -11,7 +11,9 @@ load_dotenv()
 
 API_KEY = os.environ.get("NASS_API_KEY")
 
-YEARS = range(1997, 2022, 5)
+YEARS = range(1997, 2022 + 1, 5)
+
+master_df = pd.DataFrame
 
 if API_KEY is None:
     print("API key not found")
@@ -26,11 +28,12 @@ count_url = "https://quickstats.nass.usda.gov/api/get_counts/"
 Params = dict[str, str | int | None]
 
 
-def build_request(source: str, year, **kwargs: str | int) -> Params:
+def build_request(source: str, years, **kwargs: str | int) -> Params:
     params: Params = {
         "key": API_KEY,
         "format": "JSON",
         "source_desc": source,
+        "year": list(years),
         "state_name": "VERMONT",
     }
 
@@ -103,57 +106,72 @@ SECTORS = ["ANIMALS & PRODUCTS", "CROPS", "DEMOGRAPHICS", "ECONOMICS", "ENVIRONM
 
 
 filters_census = {
-    "num_op": {
+    "farm_op": {
+        "sector_desc": "ECONOMICS",
+        "group_desc": "FARMS & LAND & ASSETS",
+        "commodity_desc": "FARM OPERATIONS",
+        "short_desc": [
+            "FARM OPERATIONS - NUMBER OF OPERATIONS",
+            "FARM OPERATIONS - ACRES OPERATED",
+            "FARM OPERATIONS - AREA OPERATED, MEASURED IN ACRES / OPERATION",
+        ],
+    },
+    "farm_op_econ_class": {
         "sector_desc": "ECONOMICS",
         "group_desc": "FARMS & LAND & ASSETS",
         "commodity_desc": "FARM OPERATIONS",
         "short_desc": "FARM OPERATIONS - NUMBER OF OPERATIONS",
+        "domain_desc": "ECONOMIC CLASS",
     },
-    "acres_op": {
-        "sector_desc": "ECONOMICS",
-        # "group_desc": "FARMS & LAND & ASSETS",
-        # "commodity_desc": "FARM OPERATIONS",
-        # "unit_desc": "ACRES OPERATED",
-    },
+    # "acres_op": {
+    #     "sector_desc": "ECONOMICS",
+    #     "group_desc": "FARMS & LAND & ASSETS",
+    #     "commodity_desc": "FARM OPERATIONS",
+    #     "short_desc": "FARM OPERATIONS - ACRES OPERATED",
+    # },
 }
 
 
 def run_filter(years, source="CENSUS", **filters) -> pd.DataFrame:
 
     filters.setdefault("agg_level_desc", "STATE")
-    for year in years:
-        try:
-            params = build_request(source, year, **filters)
+    # for year in years:
+    try:
+        params = build_request(source, years, **filters)
 
-            table_name = get_table_name(params)
+        table_name = get_table_name(params)
 
-            count = get_record_count(count_url, params)
+        count = get_record_count(count_url, params)
 
-            if count == 0:
-                print(f"no data: {table_name}")
-            if count > 50000:
-                print(f"TOO LARGE ({count}): {table_name}")
-            else:
-                # return get_NASS_data(params, table_name)
-                df = get_NASS_data(params, table_name)
-                print(df)
+        if count == 0:
+            print(f"no data: {table_name}")
+        elif count > 50000:
+            print(f"TOO LARGE ({count}): {table_name}")
+        else:
+            # return get_NASS_data(params, table_name)
+            df = get_NASS_data(params, table_name)
+            print(df.info)
 
-            print(f"OK ({count}): {table_name}")
+        print(f"OK ({count}): {table_name}")
+        return df
 
-        except (
-            requests.RequestException,
-            requests.JSONDecodeError,
-            KeyError,
-            ValueError,
-        ) as e:
-            print(f"FAILED {table_name}: {type(e).__name__}: {e}")
-        time.sleep(2)
+    except (
+        requests.RequestException,
+        requests.JSONDecodeError,
+        KeyError,
+        ValueError,
+    ) as e:
+        print(f"FAILED {table_name}: {type(e).__name__}: {e}")
+    time.sleep(2)
 
 
 def collect(years=YEARS):
+    master_df = pd.DataFrame()
     for name, filters in filters_census.items():
         print(f"Collecting: {name}")
-        run_filter(years, **filters)
+        df = run_filter(years, **filters)
+        master_df = pd.concat([master_df, df])
+    print(master_df.info)
 
 
 if __name__ == "__main__":
