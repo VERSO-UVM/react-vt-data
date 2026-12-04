@@ -8,8 +8,8 @@ import { COLORS } from '@/app/theme';
 
 // Save an externally-built chart (comparison pages, etc.) to the working report.
 // If defId is provided, marks it included in the auto-populated set instead of
-// storing a copy. Initial inclusion is determined by profile interests — charts
-// whose categories don't match any interest start excluded.
+// storing a copy. Profile interests only apply to the auto-populated charts; a
+// chart without a defId can always be added.
 interface AddChartProps {
   chart: ChartItem<DataRow>;
   defId?: string;
@@ -74,8 +74,8 @@ export function AddChart({ chart, defId }: AddChartProps) {
     }
   };
 
-  // Optional: If you want to dim or hide the button when interests don't match
-  if (!matchesInterests && !inReport) {
+  // Hide the button on auto-populated charts outside the user's interests
+  if (defId && !matchesInterests && !inReport) {
     return null; // or render a muted/disabled state based on your UX needs
   }
 
