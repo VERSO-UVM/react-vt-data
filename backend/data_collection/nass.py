@@ -1,31 +1,38 @@
 # NASS API Data Collection Script
+import logging
 import os
 import re
 import time
+from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
 import requests
 from dotenv import load_dotenv
 
+from query.clock import EASTERN_STD_TIME
+
+logger = logging.getLogger(__name__)
+
 BASE_DIR = Path(__file__).resolve().parents[2]
 load_dotenv(BASE_DIR / ".env")
 
 API_KEY = os.environ.get("NASS_API_KEY")
 
-YEARS = range(1997, 2022 + 1, 5)
+MIN_YEAR = 1997
+MAX_YEAR = datetime.now(EASTERN_STD_TIME).year - 1
+YEARS = range(MIN_YEAR, MAX_YEAR)
 
 if API_KEY is None:
-    print("API key not found")
+    logger.warning("API key not found")
 else:
-    print("API key loaded successfully")
+    logger.info("API key loaded successfully")
 
 param_url = "https://quickstats.nass.usda.gov/api/get_param_values/"
 get_url = "https://quickstats.nass.usda.gov/api/api_GET/"
 count_url = "https://quickstats.nass.usda.gov/api/get_counts/"
 
-# Set Params as class to pass as type hints throughout functions
-Params = dict[str, str | int | None]
+Params = dict[str, str | list | int | None]
 
 
 def build_request(source: str, years, **kwargs: str | int) -> Params:
@@ -83,20 +90,20 @@ def get_table_name(params: dict) -> str:
 def get_NASS_data(params: Params, table_name: str) -> pd.DataFrame | None:
 
     response = requests.get(get_url, params=params, timeout=60)
-    print("Status code:", response.status_code)
+    logger.info(f"Status code: {response.status_code}")
 
     if response.status_code == 413:
-        print(f"TOO LARGE: {table_name}, split by group_desc")
+        logger.warning(f"TOO LARGE: {table_name}, split by group_desc")
         return None
 
     if response.status_code != 200:
-        print(f"Request failed for {table_name}: {response.text[:500]}")
+        logger.warning(f"Request failed for {table_name}: {response.text[:500]}")
         return None
 
     raw_data = response.json()
 
     if "data" not in raw_data:
-        print(f"No data field for {table_name}: {raw_data}")
+        logger.warning(f"No data field for {table_name}: {raw_data}")
         return None
 
     return pd.DataFrame(raw_data["data"])
@@ -171,7 +178,7 @@ filters_census = {
 }
 
 
-def run_filter(years, source="CENSUS", **filters) -> pd.DataFrame:
+def run_filter(years, source="CENSUS", **filters) -> pd.DataFrame | None:
 
     filters.setdefault("agg_level_desc", "STATE")
     # for year in years:
@@ -183,14 +190,14 @@ def run_filter(years, source="CENSUS", **filters) -> pd.DataFrame:
         count = get_record_count(count_url, params)
 
         if count == 0:
-            print(f"no data: {table_name}")
+            logger.warning(f"no data: {table_name}")
         elif count > 50000:
-            print(f"TOO LARGE ({count}): {table_name}")
+            logger.warning(f"TOO LARGE ({count}): {table_name}")
         else:
             # return get_NASS_data(params, table_name)
             df = get_NASS_data(params, table_name)
 
-        print(f"OK ({count}): {table_name}")
+        logger.info(f"OK ({count}): {table_name}")
         return df
 
     except (
@@ -199,22 +206,36 @@ def run_filter(years, source="CENSUS", **filters) -> pd.DataFrame:
         KeyError,
         ValueError,
     ) as e:
-        print(f"FAILED {table_name}: {type(e).__name__}: {e}")
+        logger.warning(f"FAILED {table_name}: {type(e).__name__}: {e}")
     time.sleep(2)
 
 
-def collect(years=YEARS):
-    print("API key exists:", API_KEY is not None)
-    print("API key length:", len(API_KEY) if API_KEY else 0)
-    print("Years received:", list(years))
-    master_df = pd.DataFrame()
+def collect(years=YEARS) -> pd.DataFrame:
+    logger.info(f"API key exists: {API_KEY is not None}")
+    logger.info(f"API key length: {len(API_KEY) if API_KEY else 0}")
+    logger.info(f"Years received: {list(years)}")
 
+    frames = []
     for name, filters in filters_census.items():
-        print(f"Collecting: {name} from NASS API")
+        logger.info(f"Collecting: {name} from NASS API")
 
         df = run_filter(years, **filters)
-        master_df = pd.concat([master_df, df])
+        if df is not None:
+            frames.append(df)
+
+        if not frames:
+            logger.warning("No data collected.")
+            return pd.DataFrame()
+
+    return pd.concat(frames, ignore_index=True)
 
 
 if __name__ == "__main__":
-    collect(years=range(2017, 2022 + 1))
+    import argparse
+
+    p = argparse.ArgumentParser(description="Scrape NASS Census and Survey data")
+    p.add_argument("--start-year", type=int, default=MIN_YEAR)
+    p.add_argument("--end-year", type=int, default=MAX_YEAR)
+    args = p.parse_args()
+
+    collect(years=range(args.start_year, args.end_year + 1))
