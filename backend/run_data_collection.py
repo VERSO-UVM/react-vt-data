@@ -18,6 +18,7 @@ from data_collection import (
     housing,
     parcels,
     qcew,
+    vtrans_roads,
     wastewater,
     zoning,
 )
@@ -44,6 +45,7 @@ STATIC_SCRAPERS = [
     gazetteer,
     historic_population,
     parcels,
+    vtrans_roads,
     wastewater,
     zoning,
 ]

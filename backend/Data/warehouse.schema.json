@@ -780,6 +780,13 @@
       "sector": "VARCHAR",
       "year": "BIGINT"
     },
+    "road_density": {
+      "geo_type": "VARCHAR",
+      "geoid": "VARCHAR",
+      "land_sqmi": "DOUBLE",
+      "road_density": "DOUBLE",
+      "road_miles": "DOUBLE"
+    },
     "vt_county_geoids": {
       "county": "VARCHAR",
       "county_fips": "VARCHAR",
