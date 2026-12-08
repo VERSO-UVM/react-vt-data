@@ -43,7 +43,7 @@ export default function HistoryLineChart({
 
   const years = Array.from(
     new Set(
-      [...ts.primary, ...ts.comparison, ...(ts.state ?? [])]
+      [...ts.primary, ...ts.comparison, ...(state ? (ts.state ?? []) : [])]
         .map((r) => Number(r.year))
         .filter((y) => Number.isFinite(y)),
     ),

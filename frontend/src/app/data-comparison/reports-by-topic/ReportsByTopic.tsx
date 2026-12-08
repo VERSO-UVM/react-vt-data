@@ -364,6 +364,11 @@ export default function ReportsByTopic({
     const cfg = SECTIONS[section];
     const primaryPlace = dataLocation(cfg, myLocation);
     const comparisonPlace = dataLocation(cfg, comparison);
+    // Check availability against the current areas too: stateData and the
+    // timeseries state rows still hold the previous fetch until the new one
+    // resolves, and could otherwise show Vermont next to Vermont.
+    const includeState =
+      showState && !stateUnavailableReason(cfg, myLocation, comparison);
     return {
       year,
 
@@ -381,7 +386,7 @@ export default function ReportsByTopic({
         location: comparisonPlace,
       },
 
-      ...(showState &&
+      ...(includeState &&
         stateData &&
         stateForYear && {
           state: {
@@ -396,7 +401,7 @@ export default function ReportsByTopic({
         ? 'hidden. Turn on “Show Vermont” above to add it.'
         : (stateUnavailableReason(cfg, myLocation, comparison) ?? undefined),
 
-      timeseries: showState
+      timeseries: includeState
         ? timeseriesData
         : Object.fromEntries(
             Object.entries(timeseriesData).map(([key, ts]) => [

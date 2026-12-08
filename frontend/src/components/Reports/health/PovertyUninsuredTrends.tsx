@@ -49,9 +49,11 @@ function seriesFor(
   const p = pick(primary);
   const c = pick(comparison);
   const s = pick(state);
-  const years = Array.from(
-    new Set([...p.keys(), ...c.keys(), ...s.keys()]),
-  ).sort((a, b) => a - b);
+  // Years come from the compared places only, so Vermont alone never keeps
+  // an empty chart on screen or widens the x-axis.
+  const years = Array.from(new Set([...p.keys(), ...c.keys()])).sort(
+    (a, b) => a - b,
+  );
   return years.map((year) => ({
     year,
     primary: p.get(year) ?? null,
