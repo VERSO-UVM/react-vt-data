@@ -13,6 +13,7 @@ import {
   Loader,
   Paper,
   Stack,
+  Switch,
   Text,
 } from '@mantine/core';
 import {
@@ -37,12 +38,14 @@ import {
   IconInfoCircle,
 } from '@tabler/icons-react';
 import { COLORS } from '@/app/theme';
-import { ReportProvider } from '@/components/Reports/shared';
+import { ReportProvider, STATE_COLOR } from '@/components/Reports/shared';
 import type { ReportData } from '@/components/Reports/shared';
 import { exportReport } from '@/utils/exportReport';
 import {
   SECTIONS,
   TimeseriesEndpoint,
+  VERMONT,
+  stateUnavailableReason,
   dataLocation,
   geographyNotes,
   postSection,
@@ -57,11 +60,18 @@ function ReportHeader({
   data,
   exporting,
   setExporting,
+  showState,
+  setShowState,
+  stateAvailable,
 }: {
   section: DashboardSection;
   data: ReportData;
   exporting: boolean;
   setExporting: (v: boolean) => void;
+  showState: boolean;
+  setShowState: (v: boolean) => void;
+  /** False when Vermont can't be a benchmark here; the legend says why. */
+  stateAvailable: boolean;
 }) {
   const handleExport = async () => {
     setExporting(true);
@@ -142,17 +152,30 @@ function ReportHeader({
               })}
             </Group>
           </Group>
-          <Button
-            size="xs"
-            variant="white"
-            color={COLORS.spruce}
-            leftSection={<IconDownload size={14} />}
-            loading={exporting}
-            onClick={handleExport}
-            style={{ flexShrink: 0 }}
-          >
-            Export PDF
-          </Button>
+          <Group gap="lg" wrap="nowrap" style={{ flexShrink: 0 }}>
+            {stateAvailable && (
+              <Switch
+                size="sm"
+                color={STATE_COLOR}
+                checked={showState}
+                onChange={(e) => setShowState(e.currentTarget.checked)}
+                label="Show Vermont"
+                styles={{ label: { color: COLORS.birch, fontWeight: 600 } }}
+                style={{ flexShrink: 0 }}
+              />
+            )}
+            <Button
+              size="xs"
+              variant="white"
+              color={COLORS.spruce}
+              leftSection={<IconDownload size={14} />}
+              loading={exporting}
+              onClick={handleExport}
+              style={{ flexShrink: 0 }}
+            >
+              Export PDF
+            </Button>
+          </Group>
         </Group>
       </Container>
     </Box>
@@ -186,12 +209,16 @@ export default function ReportsByTopic({
   const comparison = comparisonPick.location;
   const [primaryData, setPrimaryData] = useState<DataRow[]>([]);
   const [compareData, setCompareData] = useState<DataRow[]>([]);
+  // null when the report has no Vermont benchmark (see stateUnavailableReason).
+  const [stateData, setStateData] = useState<DataRow[] | null>(null);
   const [timeseriesData, setTimeseriesData] = useState<
-    Record<string, { primary: DataRow[]; comparison: DataRow[] }>
+    NonNullable<ReportData['timeseries']>
   >({});
   const [allAreasData, setAllAreasData] = useState<Record<string, DataRow[]>>(
     {},
   );
+  // Vermont is still fetched while hidden, so the toggle is instant.
+  const [showState, setShowState] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -219,36 +246,42 @@ export default function ReportsByTopic({
     ) => postSection(cfg, url, location, endpoint);
 
     const timeseriesKeys = Object.keys(cfg.timeseries ?? {});
+    const places = [myLocation, comparison];
+    const withState = !stateUnavailableReason(cfg, myLocation, comparison);
+    if (withState) places.push(VERMONT);
+    const rowsOf = (res?: { data: DataRow[] }) =>
+      Array.isArray(res?.data) ? res.data : [];
     let cancelled = false;
 
-    Promise.all([
-      fetchFrom(cfg.url, myLocation),
-      fetchFrom(cfg.url, comparison),
-      ...timeseriesKeys.map((key) =>
-        fetchFrom(cfg.timeseries![key].url, myLocation, cfg.timeseries![key]),
+    // One request per place for the section table, then per place for each
+    // timeseries endpoint: results[place] and results[place][1 + key index].
+    Promise.all(
+      places.map((place) =>
+        Promise.all([
+          fetchFrom(cfg.url, place),
+          ...timeseriesKeys.map((key) =>
+            fetchFrom(cfg.timeseries![key].url, place, cfg.timeseries![key]),
+          ),
+        ]),
       ),
-      ...timeseriesKeys.map((key) =>
-        fetchFrom(cfg.timeseries![key].url, comparison, cfg.timeseries![key]),
-      ),
-    ])
-      .then(([primary, comp, ...tsResults]) => {
+    )
+      .then(([primary, comp, state]) => {
         if (cancelled) return;
-        setPrimaryData(Array.isArray(primary.data) ? primary.data : []);
-        setCompareData(Array.isArray(comp.data) ? comp.data : []);
-
-        const nextTimeseries: Record<
-          string,
-          { primary: DataRow[]; comparison: DataRow[] }
-        > = {};
-        timeseriesKeys.forEach((key, i) => {
-          const primaryRes = tsResults[i];
-          const compareRes = tsResults[timeseriesKeys.length + i];
-          nextTimeseries[key] = {
-            primary: Array.isArray(primaryRes?.data) ? primaryRes.data : [],
-            comparison: Array.isArray(compareRes?.data) ? compareRes.data : [],
-          };
-        });
-        setTimeseriesData(nextTimeseries);
+        setPrimaryData(rowsOf(primary[0]));
+        setCompareData(rowsOf(comp[0]));
+        setStateData(state ? rowsOf(state[0]) : null);
+        setTimeseriesData(
+          Object.fromEntries(
+            timeseriesKeys.map((key, i) => [
+              key,
+              {
+                primary: rowsOf(primary[i + 1]),
+                comparison: rowsOf(comp[i + 1]),
+                ...(state && { state: rowsOf(state[i + 1]) }),
+              },
+            ]),
+          ),
+        );
       })
       .catch(() => {
         if (!cancelled) setError('Failed to load data. Is the API running?');
@@ -319,6 +352,10 @@ export default function ReportsByTopic({
     cfg.hasYearDimension === false
       ? compareData
       : compareData.filter((r) => String(r.year) === yearStr);
+  const stateForYear =
+    stateData && cfg.hasYearDimension !== false
+      ? stateData.filter((r) => String(r.year) === yearStr)
+      : stateData;
 
   // Charts are labeled with the place the section's data actually describes
   // (e.g. a town's county on Community Health), not the profile's choice;
@@ -344,16 +381,41 @@ export default function ReportsByTopic({
         location: comparisonPlace,
       },
 
-      timeseries: timeseriesData,
+      ...(showState &&
+        stateData &&
+        stateForYear && {
+          state: {
+            current: stateForYear,
+            history: stateData,
+            name: VERMONT.name,
+            location: VERMONT,
+          },
+        }),
+
+      stateNote: !showState
+        ? 'hidden. Turn on “Show Vermont” above to add it.'
+        : (stateUnavailableReason(cfg, myLocation, comparison) ?? undefined),
+
+      timeseries: showState
+        ? timeseriesData
+        : Object.fromEntries(
+            Object.entries(timeseriesData).map(([key, ts]) => [
+              key,
+              { primary: ts.primary, comparison: ts.comparison },
+            ]),
+          ),
       allAreas: allAreasData,
     };
   }, [
+    showState,
     section,
     year,
     primaryForYear,
     compareForYear,
     primaryData,
     compareData,
+    stateData,
+    stateForYear,
     timeseriesData,
     allAreasData,
     myLocation,
@@ -389,6 +451,11 @@ export default function ReportsByTopic({
         data={dashboardData}
         exporting={exporting}
         setExporting={setExporting}
+        showState={showState}
+        setShowState={setShowState}
+        stateAvailable={
+          !stateUnavailableReason(SECTIONS[section], myLocation, comparison)
+        }
       />
       <Container size="xl" mb="xl" mt="md">
         {error && <Text c="red">{error}</Text>}

@@ -3,7 +3,7 @@
 import { Children, type ReactNode } from 'react';
 import { Box, Group, Stack, Text, Title } from '@mantine/core';
 import { COLORS } from '@/app/theme';
-import { COMPARISON_COLOR } from './colors';
+import { COMPARISON_COLOR, STATE_COLOR } from './colors';
 import { useReport } from './ReportContext';
 
 /**
@@ -25,7 +25,8 @@ export function ReportSection({
   intro?: boolean;
   children: ReactNode;
 }) {
-  const { accent, topic, year, primary, comparison } = useReport();
+  const { accent, topic, year, primary, comparison, state, stateNote } =
+    useReport();
   const place = (color: string, name: string, role: string) => (
     <Group gap={8} wrap="nowrap" align="flex-start">
       <Box
@@ -76,7 +77,13 @@ export function ReportSection({
           <Group gap={48} mt="sm">
             {place(accent, primary.name, 'Primary')}
             {place(COMPARISON_COLOR, comparison.name, 'Benchmark')}
+            {state && place(STATE_COLOR, state.name, 'Statewide')}
           </Group>
+        )}
+        {intro && !state && stateNote && (
+          <Text size="xs" c="dimmed">
+            Vermont not shown: {stateNote}
+          </Text>
         )}
       </Stack>
       <Stack gap={40}>{children}</Stack>

@@ -16,8 +16,16 @@ export interface ReportData {
   year: number;
   primary: Place;
   comparison: Place;
+  // Vermont as a third, benchmark series -- absent when either area is
+  // already Vermont or the section has no statewide figure.
+  state?: Place;
+  // Why `state` is absent (finishes "Vermont not shown: ..."), if it is.
+  stateNote?: string;
   // Extra time-series tables, keyed by the SECTIONS.timeseries config key.
-  timeseries?: Record<string, { primary: DataRow[]; comparison: DataRow[] }>;
+  timeseries?: Record<
+    string,
+    { primary: DataRow[]; comparison: DataRow[]; state?: DataRow[] }
+  >;
   // Section-wide endpoints, keyed by the SECTIONS.allAreas config key.
   allAreas?: Record<string, DataRow[]>;
 }

@@ -57,6 +57,31 @@ export interface SectionConfig {
   // Source name used in the notes shown when the report can't use the
   // profile's own areas (see geographyNotes).
   sourceLabel?: string;
+  // False for sections with no statewide figure to benchmark against (e.g.
+  // zoning: a "Vermont" request is just the unfiltered table). Defaults to
+  // true -- Vermont is added as a third series when neither area is Vermont.
+  stateBenchmark?: boolean;
+}
+
+export const VERMONT: Location = {
+  type: 'state',
+  state: true,
+  name: 'Vermont',
+};
+
+// Why Vermont can't ride along as a benchmark here, or null when it can: the
+// section has no statewide figure, or one of the two areas already is Vermont.
+// Shown in the report's legend so a missing Vermont series is never a mystery.
+export function stateUnavailableReason(
+  cfg: SectionConfig,
+  primary: Location,
+  comparison: Location,
+): string | null {
+  if (cfg.stateBenchmark === false)
+    return 'this data has no statewide figure to compare against.';
+  if (primary.type === 'state' || comparison.type === 'state')
+    return 'it is already one of the two areas being compared.';
+  return null;
 }
 
 export const SECTIONS: Record<string, SectionConfig> = {
@@ -120,6 +145,7 @@ export const SECTIONS: Record<string, SectionConfig> = {
     yearMax: 2024,
     locationFilterKey: 'Jurisdiction',
     hasYearDimension: false,
+    stateBenchmark: false,
     timeseries: {
       allowances: {
         url: `${BASE_API_URL}/load/data/zoning/allowances`,

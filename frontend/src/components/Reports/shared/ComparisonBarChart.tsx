@@ -11,7 +11,7 @@ import {
   YAxis,
 } from 'recharts';
 import { DataRow } from '@/types/cachedCharts';
-import { COMPARISON_COLOR } from './colors';
+import { COMPARISON_COLOR, STATE_COLOR } from './colors';
 import { getValue } from './data';
 import { useReport } from './ReportContext';
 import { ChartBlock } from './Section';
@@ -47,7 +47,7 @@ export default function ComparisonBarChart({
   tick?: (v: number) => string;
   tip?: (v: number) => string;
 }) {
-  const { primary, comparison, accent, exporting } = useReport();
+  const { primary, comparison, state, accent, exporting } = useReport();
   const read =
     readValue ??
     ((rows: DataRow[], key: string) => getValue(rows, key, field) ?? 0);
@@ -57,6 +57,7 @@ export default function ComparisonBarChart({
       label,
       [primary.name]: read(primary.current, key),
       [comparison.name]: read(comparison.current, key),
+      ...(state && { [state.name]: read(state.current, key) }),
     };
   });
   const gap = data
@@ -126,6 +127,14 @@ export default function ComparisonBarChart({
             fill={COMPARISON_COLOR}
             radius={radius}
           />
+          {state && (
+            <Bar
+              isAnimationActive={!exporting}
+              dataKey={state.name}
+              fill={STATE_COLOR}
+              radius={radius}
+            />
+          )}
         </BarChart>
       </ResponsiveContainer>
     </ChartBlock>

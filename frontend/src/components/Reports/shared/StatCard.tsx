@@ -3,8 +3,15 @@
 import type { ReactNode } from 'react';
 import { Box, Stack, Text } from '@mantine/core';
 import { COLORS } from '@/app/theme';
-import { COMPARISON_COLOR } from './colors';
-import { FORMATS, compare, type FormatKey } from './data';
+import { COMPARISON_COLOR, STATE_COLOR } from './colors';
+import {
+  FORMATS,
+  STATE_COUNT_NOTE,
+  compare,
+  getValue,
+  statewideComparable,
+  type FormatKey,
+} from './data';
 import { useReport } from './ReportContext';
 import { StatCell } from './Section';
 
@@ -66,7 +73,11 @@ export default function StatCard({
   const { p, c, diff } = compare(ctx, variable, field);
   const f = FORMATS[format];
   const pct = percentDiff && diff !== null && c ? (diff / c) * 100 : null;
-  const max = Math.max(Math.abs(p ?? 0), Math.abs(c ?? 0));
+  const s =
+    ctx.state && statewideComparable(format)
+      ? getValue(ctx.state.current, variable, field)
+      : null;
+  const max = Math.max(Math.abs(p ?? 0), Math.abs(c ?? 0), Math.abs(s ?? 0));
 
   return (
     <StatCell label={label} icon={icon} value={p !== null ? f.value(p) : NONE}>
@@ -96,6 +107,20 @@ export default function StatCard({
             color={COMPARISON_COLOR}
             text={f.value(c)}
           />
+        )}
+        {s !== null && ctx.state && (
+          <Bar
+            name={ctx.state.name}
+            value={s}
+            max={max}
+            color={STATE_COLOR}
+            text={f.value(s)}
+          />
+        )}
+        {ctx.state && !statewideComparable(format) && (
+          <Text size="xs" c="dimmed">
+            {STATE_COUNT_NOTE}
+          </Text>
         )}
       </Stack>
     </StatCell>

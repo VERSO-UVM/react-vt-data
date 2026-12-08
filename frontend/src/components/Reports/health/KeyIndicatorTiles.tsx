@@ -5,6 +5,7 @@ import { DataRow } from '@/types/cachedCharts';
 import CountyRankStrip, { CountyValue } from './CountyRankStrip';
 import {
   COMPARISON_COLOR,
+  STATE_COLOR,
   IndicatorEstimate,
   IndicatorRow,
   PRIMARY_COLOR,
@@ -24,6 +25,8 @@ interface KeyIndicatorTilesProps {
   icons?: Record<string, Icon>;
   primaryName: string;
   comparisonName: string;
+  /** Set when rows carry a Vermont estimate to show as a benchmark. */
+  stateName?: string;
   /** Every county's value per measure (County, Measure, Value), for ranking. */
   countyValues?: DataRow[];
   /** The county to rank, or none (e.g. for Vermont as a whole). */
@@ -44,6 +47,7 @@ export default function KeyIndicatorTiles({
   icons = {},
   primaryName,
   comparisonName,
+  stateName,
   countyValues = [],
   rankCounty,
   comparisonCounty,
@@ -62,6 +66,7 @@ export default function KeyIndicatorTiles({
           icon={icons[row.measure]}
           primaryName={primaryName}
           comparisonName={comparisonName}
+          stateName={stateName}
           countyValues={rankCounty ? valuesFor(countyValues, row.measure) : []}
           rankCounty={rankCounty}
           comparisonCounty={comparisonCounty}
@@ -76,6 +81,7 @@ function Tile({
   icon: TileIcon,
   primaryName,
   comparisonName,
+  stateName,
   countyValues,
   rankCounty,
   comparisonCounty,
@@ -84,6 +90,7 @@ function Tile({
   icon?: Icon;
   primaryName: string;
   comparisonName: string;
+  stateName?: string;
   countyValues: CountyValue[];
   rankCounty?: string | null;
   comparisonCounty?: string | null;
@@ -142,12 +149,24 @@ function Tile({
         ))}
       </SimpleGrid>
 
+      {/* Vermont as a smaller benchmark line: a third column wouldn't fit
+          a quarter-width tile. */}
+      {stateName && row.state?.value != null && (
+        <Group gap={6} mt="sm" wrap="nowrap">
+          <PlaceName color={STATE_COLOR}>{stateName}</PlaceName>
+          <Text size="sm" fw={700}>
+            {formatValue(row.state.value, row.unit)}
+          </Text>
+        </Group>
+      )}
+
       {rankCounty && countyValues.length > 1 && (
         <Box mt="auto" pt="xl">
           <CountyRankStrip
             values={countyValues}
             county={rankCounty}
             comparisonCounty={comparisonCounty}
+            stateValue={stateName ? row.state?.value : null}
             unit={row.unit}
           />
         </Box>

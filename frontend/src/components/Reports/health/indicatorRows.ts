@@ -95,8 +95,9 @@ function estimate(row: DataRow | undefined): IndicatorEstimate {
 export function buildIndicatorRows(
   primary: DataRow[],
   comparison: DataRow[],
+  state?: DataRow[],
 ): IndicatorRow[] {
-  const all = [...primary, ...comparison];
+  const all = [...primary, ...comparison, ...(state ?? [])];
   const latestYear = Math.max(...all.map((r) => Number(r.Year) || 0));
   const yearOf = new Map<string, number>();
   for (const r of all) {
@@ -119,6 +120,7 @@ export function buildIndicatorRows(
       keyIndicator: Boolean(source?.Key_Indicator),
       primary: estimate(pick(primary, measure, year)),
       comparison: estimate(pick(comparison, measure, year)),
+      ...(state && { state: estimate(pick(state, measure, year)) }),
     };
   });
 }

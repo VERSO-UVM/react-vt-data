@@ -1,6 +1,11 @@
 import { Box, Group, Stack, Text, Tooltip } from '@mantine/core';
 import { COLORS } from '@/app/theme';
-import { COMPARISON_COLOR, PRIMARY_COLOR, formatValue } from './IndicatorTable';
+import {
+  COMPARISON_COLOR,
+  PRIMARY_COLOR,
+  STATE_COLOR,
+  formatValue,
+} from './IndicatorTable';
 
 // Presentational: one measure's value in every county as a row of small
 // dots, with the county (blue) and optionally the comparison county (gray)
@@ -20,6 +25,8 @@ interface CountyRankStripProps {
   county: string;
   /** A second county to mark in gray, e.g. the one it's compared with. */
   comparisonCounty?: string | null;
+  /** Vermont's value, drawn as a reference tick on the strip. */
+  stateValue?: number | null;
   unit?: string;
 }
 
@@ -54,6 +61,7 @@ export default function CountyRankStrip({
   values,
   county,
   comparisonCounty,
+  stateValue,
   unit = '%',
 }: CountyRankStripProps) {
   const own = values.find((v) => v.county === county);
@@ -64,8 +72,11 @@ export default function CountyRankStrip({
       : undefined;
 
   const all = values.map((v) => v.value);
-  const min = Math.min(...all);
-  const max = Math.max(...all);
+  // Vermont's (weighted) average always falls within the county range, but
+  // include it so the tick can never land off the strip.
+  const withState = stateValue != null ? [...all, stateValue] : all;
+  const min = Math.min(...withState);
+  const max = Math.max(...withState);
   const pct = (v: number) =>
     max > min ? `${((v - min) / (max - min)) * 100}%` : '50%';
 
@@ -100,6 +111,18 @@ export default function CountyRankStrip({
               size={PEER_DOT}
             />
           ))}
+        {stateValue != null && (
+          <Tooltip label={`Vermont: ${formatValue(stateValue, unit)}`} fz="xs">
+            <Box
+              pos="absolute"
+              top={0}
+              bottom={0}
+              w={2}
+              bg={STATE_COLOR}
+              style={{ left: pct(stateValue), transform: 'translateX(-50%)' }}
+            />
+          </Tooltip>
+        )}
         {/* Drawn last, so the primary dot sits over the rest. */}
         {[...marked].reverse().map(({ place, color }) => (
           <Marker
@@ -133,6 +156,14 @@ export default function CountyRankStrip({
             </Text>
           </Group>
         ))}
+        {stateValue != null && (
+          <Group gap={5} wrap="nowrap">
+            <Box w={2} h={10} bg={STATE_COLOR} style={{ flexShrink: 0 }} />
+            <Text size="xs" c={COLORS.slate} fw={500}>
+              Vermont
+            </Text>
+          </Group>
+        )}
       </Group>
     </Stack>
   );

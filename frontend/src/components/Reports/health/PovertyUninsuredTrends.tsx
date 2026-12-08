@@ -12,6 +12,7 @@ import {
 import { DataRow } from '@/types/cachedCharts';
 import {
   COMPARISON_COLOR,
+  STATE_COLOR,
   ChartBlock,
   useReport,
 } from '@/components/Reports/shared';
@@ -37,6 +38,7 @@ function seriesFor(
   variable: string,
   primary: DataRow[],
   comparison: DataRow[],
+  state: DataRow[],
 ) {
   const pick = (rows: DataRow[]) =>
     new Map(
@@ -46,13 +48,15 @@ function seriesFor(
     );
   const p = pick(primary);
   const c = pick(comparison);
-  const years = Array.from(new Set([...p.keys(), ...c.keys()])).sort(
-    (a, b) => a - b,
-  );
+  const s = pick(state);
+  const years = Array.from(
+    new Set([...p.keys(), ...c.keys(), ...s.keys()]),
+  ).sort((a, b) => a - b);
   return years.map((year) => ({
     year,
     primary: p.get(year) ?? null,
     comparison: c.get(year) ?? null,
+    state: s.get(year) ?? null,
   }));
 }
 
@@ -61,18 +65,20 @@ export default function PovertyUninsuredTrends() {
     timeseries,
     primary: p,
     comparison: c,
+    state: vt,
     accent,
     exporting,
   } = useReport();
   const primary = timeseries?.povertyUninsured?.primary ?? [];
   const comparison = timeseries?.povertyUninsured?.comparison ?? [];
+  const stateRows = timeseries?.povertyUninsured?.state ?? [];
   const primaryName = p.name;
   const comparisonName = c.name;
   const first = placeName(primary, primaryName);
   const second = placeName(comparison, comparisonName);
   const charts = SERIES.map((s) => ({
     ...s,
-    data: seriesFor(s.variable, primary, comparison),
+    data: seriesFor(s.variable, primary, comparison, stateRows),
   })).filter((s) => s.data.length > 0);
   if (charts.length === 0) return null;
 
@@ -125,6 +131,19 @@ export default function PovertyUninsuredTrends() {
                   dot={false}
                   connectNulls={false}
                 />
+                {vt && stateRows.length > 0 && (
+                  <Line
+                    isAnimationActive={!exporting}
+                    type="monotone"
+                    dataKey="state"
+                    name={vt.name}
+                    stroke={STATE_COLOR}
+                    strokeWidth={2}
+                    strokeDasharray="6 4"
+                    dot={false}
+                    connectNulls={false}
+                  />
+                )}
               </LineChart>
             </ResponsiveContainer>
           </Stack>

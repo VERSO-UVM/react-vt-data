@@ -15,6 +15,7 @@ import {
 import { COLORS } from '@/app/theme';
 import {
   COMPARISON_COLOR,
+  STATE_COLOR,
   TOPIC_ACCENTS,
 } from '@/components/Reports/shared/colors';
 
@@ -40,6 +41,8 @@ export interface IndicatorRow {
   keyIndicator?: boolean;
   primary: IndicatorEstimate;
   comparison: IndicatorEstimate;
+  /** Vermont as a benchmark, when the table has a state column. */
+  state?: IndicatorEstimate;
 }
 
 /** A place being compared. `note` explains where its numbers come from when
@@ -53,6 +56,8 @@ interface IndicatorTableProps {
   title?: string;
   primary: IndicatorPlace;
   comparison: IndicatorPlace;
+  /** Vermont as a third, benchmark column (rows then carry `state`). */
+  state?: IndicatorPlace;
   rows: IndicatorRow[];
   /** Shown above the table, e.g. when both places share one estimate. */
   notice?: string;
@@ -64,7 +69,7 @@ interface IndicatorTableProps {
 
 // Same pair as the report's other comparison charts.
 export const PRIMARY_COLOR = TOPIC_ACCENTS['Community Health'];
-export { COMPARISON_COLOR };
+export { COMPARISON_COLOR, STATE_COLOR };
 
 export type Verdict = 'different' | 'similar' | 'unknown';
 
@@ -110,7 +115,10 @@ export function formatValue(value: number | null, unit = '%') {
  *  intervals, and a max rounded up to a whole step. */
 function niceScale(rows: IndicatorRow[]): { max: number; ticks: number[] } {
   const values = rows.flatMap((r) =>
-    [r.primary, r.comparison].flatMap((e) => [e.value, e.high]),
+    [r.primary, r.comparison, ...(r.state ? [r.state] : [])].flatMap((e) => [
+      e.value,
+      e.high,
+    ]),
   );
   const top = Math.max(1, ...values.filter((v): v is number => v != null));
   const step =
@@ -138,6 +146,8 @@ function PlaceHeader({ place }: { place: IndicatorPlace }) {
 }
 
 const PLOT_HEIGHT = 28;
+// With a Vermont lane: three lanes 10px apart instead of two 12px apart.
+const PLOT_HEIGHT_WITH_STATE = 34;
 const DOT = 9;
 const CAP = 8;
 
@@ -149,12 +159,14 @@ function Mark({
   color,
   max,
   showInterval,
+  height = PLOT_HEIGHT,
 }: {
   estimate: IndicatorEstimate;
   lane: number;
   color: string;
   max: number;
   showInterval: boolean;
+  height?: number;
 }) {
   if (estimate.value == null) return null;
   const pct = (v: number) => `${(Math.min(v, max) / max) * 100}%`;
@@ -164,7 +176,7 @@ function Mark({
         pos="absolute"
         top={2}
         w={2}
-        h={PLOT_HEIGHT - 4}
+        h={height - 4}
         bg={color}
         style={{ left: pct(estimate.value), transform: 'translateX(-50%)' }}
       />
@@ -213,8 +225,9 @@ function Mark({
   );
 }
 
-/** Dot-and-whisker plot, the first place on an upper lane and the
- *  comparison on a lower one so overlapping intervals stay readable. */
+/** Dot-and-whisker plot, the first place on an upper lane, the comparison
+ *  below it and Vermont (if shown) at the bottom, so overlapping intervals
+ *  stay readable. */
 function RangePlot({
   row,
   max,
@@ -226,8 +239,10 @@ function RangePlot({
   ticks: number[];
   showIntervals: boolean;
 }) {
+  const height = row.state ? PLOT_HEIGHT_WITH_STATE : PLOT_HEIGHT;
+  const lanes = row.state ? [7, 17, 27] : [8, 20];
   return (
-    <Box pos="relative" h={PLOT_HEIGHT} miw={200}>
+    <Box pos="relative" h={height} miw={200}>
       {/* Faint gridlines at the axis ticks, behind the marks. */}
       {ticks.map((tick) => (
         <Box
@@ -240,19 +255,31 @@ function RangePlot({
           style={{ left: tickPct(tick, max) }}
         />
       ))}
+      {row.state && (
+        <Mark
+          estimate={row.state}
+          lane={lanes[2]}
+          color={STATE_COLOR}
+          max={max}
+          showInterval={showIntervals}
+          height={height}
+        />
+      )}
       <Mark
         estimate={row.comparison}
-        lane={20}
+        lane={lanes[1]}
         color={COMPARISON_COLOR}
         max={max}
         showInterval={showIntervals}
+        height={height}
       />
       <Mark
         estimate={row.primary}
-        lane={8}
+        lane={lanes[0]}
         color={PRIMARY_COLOR}
         max={max}
         showInterval={showIntervals}
+        height={height}
       />
     </Box>
   );
@@ -312,10 +339,12 @@ function LegendMark({
 function Legend({
   primary,
   comparison,
+  state,
   showIntervals,
 }: {
   primary: IndicatorPlace;
   comparison: IndicatorPlace;
+  state?: IndicatorPlace;
   showIntervals: boolean;
 }) {
   return (
@@ -328,6 +357,12 @@ function Legend({
         <LegendMark color={COMPARISON_COLOR} showInterval={showIntervals} />
         <Text size="xs">{comparison.name}</Text>
       </Group>
+      {state && (
+        <Group gap={6}>
+          <LegendMark color={STATE_COLOR} showInterval={showIntervals} />
+          <Text size="xs">{state.name}</Text>
+        </Group>
+      )}
       {showIntervals && (
         <Text size="xs" c="dimmed">
           Lines show 95% confidence intervals; they can overlap and still differ
@@ -342,6 +377,7 @@ export default function IndicatorTable({
   title = 'All Indicators',
   primary,
   comparison,
+  state,
   rows,
   notice,
   footnote,
@@ -389,6 +425,7 @@ export default function IndicatorTable({
       <Legend
         primary={primary}
         comparison={comparison}
+        state={state}
         showIntervals={showIntervals}
       />
       {notice && (
@@ -408,6 +445,11 @@ export default function IndicatorTable({
               <Table.Th>
                 <PlaceHeader place={comparison} />
               </Table.Th>
+              {state && (
+                <Table.Th>
+                  <PlaceHeader place={state} />
+                </Table.Th>
+              )}
               <Table.Th>Difference</Table.Th>
               <Table.Th visibleFrom="sm" miw={220} w="36%" />
             </Table.Tr>
@@ -420,6 +462,7 @@ export default function IndicatorTable({
                 rows={visible.filter((r) => r.category === category)}
                 showKeyBadges={show === 'all'}
                 showIntervals={showIntervals}
+                withState={!!state}
               />
             ))}
           </Table.Tbody>
@@ -440,12 +483,14 @@ function CategoryRows({
   rows,
   showKeyBadges,
   showIntervals,
+  withState,
 }: {
   category: string;
   rows: IndicatorRow[];
   /** Only useful when non-key rows are also shown. */
   showKeyBadges: boolean;
   showIntervals: boolean;
+  withState: boolean;
 }) {
   // Key indicators first, then alphabetical.
   const sorted = [...rows].sort(
@@ -459,7 +504,7 @@ function CategoryRows({
   return (
     <>
       <Table.Tr>
-        <Table.Td colSpan={4} pt="md">
+        <Table.Td colSpan={withState ? 5 : 4} pt="md">
           <Text size="xs" fw={700} tt="uppercase" c="dimmed">
             {category}
           </Text>
@@ -517,6 +562,13 @@ function CategoryRows({
           <Table.Td>
             <Text size="sm">{formatValue(row.comparison.value, row.unit)}</Text>
           </Table.Td>
+          {withState && (
+            <Table.Td>
+              <Text size="sm">
+                {formatValue(row.state?.value ?? null, row.unit)}
+              </Text>
+            </Table.Td>
+          )}
           <Table.Td>
             <DifferenceCell row={row} />
           </Table.Td>

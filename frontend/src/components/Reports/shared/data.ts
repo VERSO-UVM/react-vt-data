@@ -32,6 +32,15 @@ export const FORMATS = {
 
 export type FormatKey = keyof typeof FORMATS;
 
+/** Whether Vermont belongs on a chart of this kind of number: rates, prices
+ *  and ages compare across sizes of place, but a statewide count (people,
+ *  housing units) just dwarfs a county's or town's. */
+export const statewideComparable = (format: FormatKey) => format !== 'int';
+
+/** Shown on a panel that leaves Vermont out because it's a count. */
+export const STATE_COUNT_NOTE =
+  'Vermont not shown: its statewide total would make town and county values hard to interpret.';
+
 /** First row for `variable`, read from `field`; null if missing/non-numeric. */
 export function getValue(
   rows: DataRow[],
