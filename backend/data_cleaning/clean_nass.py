@@ -19,6 +19,8 @@
 # Z Less than half the rounding unit.
 import duckdb
 
+from data_cleaning.geo_lookup import load_initcap
+
 NASS_CODES = {
     "(D)": "Withheld to avoid disclosing data for individual operations.",
     "(DU)": "DU Beginning January 2015, NASS no longer publish preliminary prices. NASS continues to publish full-month prices. For a detailed explanation of this change, see http://www.nass.usda.gov/Surveys/Guide_to_NASS_Surveys/Prices/updates.pdf.",
@@ -42,8 +44,16 @@ def build_nass_codes(
     """)
 
 
+def number_sql(col: str) -> str:
+    return f"TRY_CAST(REPLACE(TRIM({col}), ',', '') AS DOUBLE)"
+
+
+def code_sql(col: str) -> str:
+    return f"CASE WHEN TRIM({col}) LIKE '(%)' THEN TRIM({col}) END"
+
+
 def build_and_transform(con: duckdb.DuckDBPyConnection) -> None:
-    con.execute("""---sql
+    con.execute(f"""---sql
         CREATE OR REPLACE TABLE lake.CLEANED.nass AS 
             SELECT 
                 LOWER(commodity_desc) AS commodity_desc,
@@ -60,12 +70,12 @@ def build_and_transform(con: duckdb.DuckDBPyConnection) -> None:
                 TRY_CAST(year AS INTEGER) AS year,
 
                 -- new col for value code separate from value
-                TRY_CAST(REPLACE(TRIM(Value), ',', '') AS DOUBLE) AS value,
-                CASE WHEN TRIM(Value) LIKE '(%)' THEN TRIM(Value) END AS value_code,
+                {number_sql("Value")} AS value,
+                {code_sql("Value")} AS value_code,
 
                 -- new col for cv code
-                TRY_CAST(REPLACE(TRIM("CV (%)"), ',', '') AS DOUBLE) AS cv_percent,
-                CASE WHEN TRIM("CV (%)") LIKE '(%)' THEN TRIM("CV (%)") END AS cv_code,
+                {number_sql('"CV (%)"')} AS cv_percent,
+                {code_sql('"CV (%)"')} AS cv_code,
 
                 LOWER(agg_level_desc) AS agg_level,
                 LOWER(prodn_practice_desc) AS prod_practice,
@@ -82,6 +92,7 @@ def build_and_transform(con: duckdb.DuckDBPyConnection) -> None:
 
 
 def main(con: duckdb.DuckDBPyConnection):
+    load_initcap(con)
     build_nass_codes(con, NASS_CODES)
     build_and_transform(con)
 

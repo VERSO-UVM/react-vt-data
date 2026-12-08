@@ -1,10 +1,13 @@
 import json
 from types import SimpleNamespace
 
+import duckdb
 import pytest
 import requests
 
+from data_cleaning.clean_nass import NASS_CODES, build_nass_codes, code_sql, number_sql
 from data_collection import nass
+from query.production_db import get_db
 
 SURVEY_FILTERS = nass.NASS_FILTERS["SURVEY"]
 MAPLE_FILTER = SURVEY_FILTERS["maple"]["short_desc"]
@@ -109,3 +112,54 @@ class TestCollect:
         # Maple should be called, but not have a record
         assert MAPLE_FILTER in [param["short_desc"] for param in data_calls(fake_api)]
         assert len(df) == len(SURVEY_FILTERS) - 1
+
+
+class TestClean:
+    def split_cell(self, raw: str):
+        literal = f"'{raw}'"
+        return duckdb.sql(
+            f"SELECT {number_sql(literal)}, {code_sql(literal)}"
+        ).fetchone()
+
+    # Common cases to deal with in NASS data
+    @pytest.mark.parametrize(
+        "raw, number, code",
+        [
+            ("1,111", 1111.0, None),
+            ("  2.5 ", 2.5, None),
+            ("              (D)", None, "(D)"),
+            ("(L)", None, "(L)"),
+            ("", None, None),
+        ],
+    )
+    def test_cell_splits_into_number_and_code(self, raw, number, code):
+        assert self.split_cell(raw) == (number, code)
+
+    def test_nass_codes_table_has_all_codes_and_definitions(self):
+        con = duckdb.connect()
+        con.execute("ATTACH ':memory:' AS lake")
+        con.execute("CREATE SCHEMA lake.CLEANED")
+        build_nass_codes(con, NASS_CODES)
+
+        rows = con.execute(
+            "SELECT code, definition FROM lake.CLEANED.nass_codes"
+        ).fetchall()
+        assert dict(rows) == NASS_CODES
+
+    @pytest.mark.requires_warehouse
+    def test_every_code_in_data_has_definition(self):
+        unknown = (
+            get_db()
+            .execute(
+                """
+                SELECT DISTINCT code FROM (
+                    SELECT value_code AS code FROM main.nass
+                    UNION SELECT cv_code FROM main.nass
+                )
+                WHERE code IS NOT NULL
+                AND code NOT IN (SELECT code FROM main.nass_codes)
+                """
+            )
+            .fetchall()
+        )
+        assert not unknown, f"add to NASS_CODES: {unknown}"
