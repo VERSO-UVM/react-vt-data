@@ -223,7 +223,6 @@ def run_filter(nass_source: str, years: range, **filters) -> pd.DataFrame | None
     df = None
     table_name = nass_source
 
-    # for year in years:
     try:
         params = build_request(nass_source, years, **filters)
 
@@ -249,7 +248,8 @@ def run_filter(nass_source: str, years: range, **filters) -> pd.DataFrame | None
         KeyError,
         ValueError,
     ) as e:
-        logger.warning(f"FAILED {table_name}: {type(e).__name__}: {e}")
+        sanitized = str(e).replace(API_KEY, "***") if API_KEY else str(e)
+        logger.warning(f"FAILED {table_name}: {type(e).__name__}: {sanitized}")
 
 
 def collect(
