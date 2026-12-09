@@ -2,18 +2,18 @@
 import os
 import re
 import time
+from pathlib import Path
 
 import pandas as pd
 import requests
 from dotenv import load_dotenv
 
-load_dotenv()
+BASE_DIR = Path(__file__).resolve().parents[2]
+load_dotenv(BASE_DIR / ".env")
 
 API_KEY = os.environ.get("NASS_API_KEY")
 
 YEARS = range(1997, 2022 + 1, 5)
-
-master_df = pd.DataFrame
 
 if API_KEY is None:
     print("API key not found")
@@ -40,8 +40,8 @@ def build_request(source: str, years, **kwargs: str | int) -> Params:
     for key, value in kwargs.items():
         params[key] = value
 
-    print("REQUEST PARAMETERS:")
-    print({k: v for k, v in params.items() if k != "key"})
+    # print("REQUEST PARAMETERS:")
+    # print({k: v for k, v in params.items() if k != "key"})
 
     return params
 
@@ -106,29 +106,68 @@ SECTORS = ["ANIMALS & PRODUCTS", "CROPS", "DEMOGRAPHICS", "ECONOMICS", "ENVIRONM
 
 
 filters_census = {
+    # 1. Farm operations
     "farm_op": {
         "sector_desc": "ECONOMICS",
-        "group_desc": "FARMS & LAND & ASSETS",
-        "commodity_desc": "FARM OPERATIONS",
         "short_desc": [
             "FARM OPERATIONS - NUMBER OF OPERATIONS",
             "FARM OPERATIONS - ACRES OPERATED",
             "FARM OPERATIONS - AREA OPERATED, MEASURED IN ACRES / OPERATION",
         ],
     },
+    # 2. Farm operations by economic class
     "farm_op_econ_class": {
         "sector_desc": "ECONOMICS",
-        "group_desc": "FARMS & LAND & ASSETS",
-        "commodity_desc": "FARM OPERATIONS",
         "short_desc": "FARM OPERATIONS - NUMBER OF OPERATIONS",
         "domain_desc": "ECONOMIC CLASS",
     },
-    # "acres_op": {
-    #     "sector_desc": "ECONOMICS",
-    #     "group_desc": "FARMS & LAND & ASSETS",
-    #     "commodity_desc": "FARM OPERATIONS",
-    #     "short_desc": "FARM OPERATIONS - ACRES OPERATED",
-    # },
+    # 3. Farm economics
+    "farm_economics": {
+        "sector_desc": "ECONOMICS",
+        "short_desc": [
+            "COMMODITY TOTALS - SALES, MEASURED IN $",
+            "INCOME, NET CASH FARM, OF OPERATIONS - NET INCOME, MEASURED IN $",
+            "INCOME, NET CASH FARM, OF OPERATIONS - OPERATIONS WITH GAIN",
+            "INCOME, NET CASH FARM, OF OPERATIONS - OPERATIONS WITH LOSS",
+            "GOVT PROGRAMS, FEDERAL - RECEIPTS, MEASURED IN $",
+        ],
+    },
+    # 4. Dairy
+    "dairy": {
+        "sector_desc": "ANIMALS & PRODUCTS",
+        "short_desc": [
+            "MILK - SALES, MEASURED IN $",
+            "MILK - OPERATIONS WITH SALES",
+        ],
+    },
+    # 5. Farm labor
+    "farm_labor": {
+        "sector_desc": "ECONOMICS",
+        "short_desc": [
+            "LABOR, HIRED - NUMBER OF WORKERS",
+            "LABOR, HIRED - EXPENSE, MEASURED IN $",
+            "LABOR, HIRED, GE 150 DAYS - NUMBER OF WORKERS",
+            "LABOR, HIRED, LT 150 DAYS - NUMBER OF WORKERS",
+            "LABOR, MIGRANT - NUMBER OF WORKERS",
+        ],
+    },
+    # 6. Farm producers
+    "farm_producers": {
+        "sector_desc": "DEMOGRAPHICS",
+        "short_desc": [
+            "PRODUCERS, HIRED MANAGER - NUMBER OF PRODUCERS",
+        ],
+    },
+    # 7. Crop production
+    "crop_production": {
+        "sector_desc": "CROPS",
+        "short_desc": [
+            "MAPLE SYRUP - NUMBER OF TAPS",
+            "MAPLE SYRUP - PRODUCTION, MEASURED IN GALLONS",
+            "HAY & HAYLAGE - PRODUCTION, MEASURED IN TONS, DRY BASIS",
+            "HAY, ALFALFA - PRODUCTION, MEASURED IN TONS",
+        ],
+    },
 }
 
 
@@ -150,7 +189,6 @@ def run_filter(years, source="CENSUS", **filters) -> pd.DataFrame:
         else:
             # return get_NASS_data(params, table_name)
             df = get_NASS_data(params, table_name)
-            print(df.info)
 
         print(f"OK ({count}): {table_name}")
         return df
@@ -166,13 +204,17 @@ def run_filter(years, source="CENSUS", **filters) -> pd.DataFrame:
 
 
 def collect(years=YEARS):
+    print("API key exists:", API_KEY is not None)
+    print("API key length:", len(API_KEY) if API_KEY else 0)
+    print("Years received:", list(years))
     master_df = pd.DataFrame()
+
     for name, filters in filters_census.items():
-        print(f"Collecting: {name}")
+        print(f"Collecting: {name} from NASS API")
+
         df = run_filter(years, **filters)
         master_df = pd.concat([master_df, df])
-    print(master_df.info)
 
 
 if __name__ == "__main__":
-    collect()
+    collect(years=range(2017, 2022 + 1))
