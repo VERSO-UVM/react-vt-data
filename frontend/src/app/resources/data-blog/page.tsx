@@ -31,6 +31,12 @@ const CARD_SHADOW_HOVER =
 // -----------------------------------------------------------------------------
 
 function BlogCard({ blog }: { blog: Blog }) {
+  const authors = [blog.author.name, ...(blog.coAuthors ?? [])];
+  const byline =
+    authors.length > 1
+      ? `${authors.slice(0, -1).join(', ')}, and ${authors.at(-1)}`
+      : authors[0];
+
   const cardContent = (
     <>
       <Text
@@ -81,21 +87,23 @@ function BlogCard({ blog }: { blog: Blog }) {
       {/* Byline, separated from the summary and tags */}
       <Group
         gap="xs"
-        mt="auto"
-        pt="md"
-        style={{ borderTop: `1px solid ${COLORS.line}`, marginTop: 24 }}
+        mt="md"
+        pt="sm"
+        style={{ borderTop: `1px solid ${COLORS.line}` }}
       >
-        <Image
-          src={blog.author.image}
-          alt={blog.author.name}
-          radius="xl"
-          h={28}
-          w={28}
-          fit="cover"
-          fallbackSrc="https://placehold.co/400x400?text=No+Image"
-        />
+        {!blog.coAuthors?.length && (
+          <Image
+            src={blog.author.image}
+            alt={blog.author.name}
+            radius="xl"
+            h={28}
+            w={28}
+            fit="cover"
+            fallbackSrc="https://placehold.co/400x400?text=No+Image"
+          />
+        )}
         <Text size="sm" fw={500} style={{ color: COLORS.ink }}>
-          {blog.author.name}
+          By {byline}
         </Text>
       </Group>
     </>

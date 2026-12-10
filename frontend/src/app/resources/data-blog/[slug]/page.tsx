@@ -3,6 +3,7 @@ import {
   Badge,
   Box,
   Container,
+  Anchor,
   Group,
   Image,
   Text,
@@ -134,16 +135,17 @@ export default async function BlogPage({
             wrap="wrap"
           >
             <Group gap="sm" align="center">
-              <Image
-                src={blog.author.image}
-                alt={blog.author.name}
-                radius="xl"
-                h={44}
-                w={44}
-                fit="cover"
-                fallbackSrc="https://placehold.co/400x400?text=No+Image"
-              />
-
+              {!blog.coAuthors?.length && (
+                <Image
+                  src={blog.author.image}
+                  alt={blog.author.name}
+                  radius="xl"
+                  h={44}
+                  w={44}
+                  fit="cover"
+                  fallbackSrc="https://placehold.co/400x400?text=No+Image"
+                />
+              )}
               <Text
                 style={{
                   color: 'rgba(246,245,239,.9)',
@@ -151,7 +153,21 @@ export default async function BlogPage({
                   fontWeight: 500,
                 }}
               >
-                {blog.author.name}
+                {blog.coAuthors?.length ? (
+                  <>
+                    By{' '}
+                    <Anchor
+                      href="/about/team/#braden-lynn"
+                      c="inherit"
+                      underline="always"
+                    >
+                      {blog.author.name}
+                    </Anchor>
+                    {`, ${blog.coAuthors.slice(0, -1).join(', ')} and ${blog.coAuthors.at(-1)}`}
+                  </>
+                ) : (
+                  blog.author.name
+                )}
               </Text>
             </Group>
 

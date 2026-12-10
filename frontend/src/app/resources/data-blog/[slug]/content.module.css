@@ -55,6 +55,17 @@
   margin-top: 0;
 }
 
+/* Author lines beneath the article's four main section titles */
+.content :global(.section-author) {
+  margin: -0.45em 0 1.8em;
+  color: var(--article-muted);
+  font-size: 0.82em;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 /* Links */
 .content :global(a) {
   color: #376b56;
