@@ -4,18 +4,13 @@ import os
 import re
 import time
 from datetime import datetime
-from pathlib import Path
 
 import pandas as pd
 import requests
-from dotenv import load_dotenv
 
 from query.clock import EASTERN_STD_TIME
 
 logger = logging.getLogger(__name__)
-
-BASE_DIR = Path(__file__).resolve().parents[2]
-load_dotenv(BASE_DIR / ".env")
 
 MIN_YEAR = 1997
 MAX_YEAR = datetime.now(EASTERN_STD_TIME).year - 1
