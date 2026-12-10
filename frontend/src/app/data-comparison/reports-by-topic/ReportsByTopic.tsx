@@ -207,6 +207,12 @@ export default function ReportsByTopic({
   );
   const myLocation = primaryPick.location;
   const comparison = comparisonPick.location;
+  // Why the section can't show Vermont for these areas, or null if it can.
+  const stateReason = stateUnavailableReason(
+    SECTIONS[section],
+    myLocation,
+    comparison,
+  );
   const [primaryData, setPrimaryData] = useState<DataRow[]>([]);
   const [compareData, setCompareData] = useState<DataRow[]>([]);
   // null when the report has no Vermont benchmark (see stateUnavailableReason).
@@ -247,7 +253,7 @@ export default function ReportsByTopic({
 
     const timeseriesKeys = Object.keys(cfg.timeseries ?? {});
     const places = [myLocation, comparison];
-    const withState = !stateUnavailableReason(cfg, myLocation, comparison);
+    const withState = !stateReason;
     if (withState) places.push(VERMONT);
     const rowsOf = (res?: { data: DataRow[] }) =>
       Array.isArray(res?.data) ? res.data : [];
@@ -367,8 +373,7 @@ export default function ReportsByTopic({
     // Check availability against the current areas too: stateData and the
     // timeseries state rows still hold the previous fetch until the new one
     // resolves, and could otherwise show Vermont next to Vermont.
-    const includeState =
-      showState && !stateUnavailableReason(cfg, myLocation, comparison);
+    const includeState = showState && !stateReason;
     return {
       year,
 
@@ -397,9 +402,13 @@ export default function ReportsByTopic({
           },
         }),
 
-      stateNote: !showState
-        ? 'hidden. Turn on “Show Vermont” above to add it.'
-        : (stateUnavailableReason(cfg, myLocation, comparison) ?? undefined),
+      // An unavailable reason wins over "hidden": the switch isn't shown
+      // then, so pointing the user at it would be wrong.
+      stateNote:
+        stateReason ??
+        (showState
+          ? undefined
+          : 'hidden. Turn on “Show Vermont” above to add it.'),
 
       timeseries: includeState
         ? timeseriesData
@@ -413,6 +422,7 @@ export default function ReportsByTopic({
     };
   }, [
     showState,
+    stateReason,
     section,
     year,
     primaryForYear,
@@ -458,9 +468,7 @@ export default function ReportsByTopic({
         setExporting={setExporting}
         showState={showState}
         setShowState={setShowState}
-        stateAvailable={
-          !stateUnavailableReason(SECTIONS[section], myLocation, comparison)
-        }
+        stateAvailable={!stateReason}
       />
       <Container size="xl" mb="xl" mt="md">
         {error && <Text c="red">{error}</Text>}

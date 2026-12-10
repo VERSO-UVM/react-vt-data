@@ -47,6 +47,10 @@ export default function ComparisonBarChart({
   tick?: (v: number) => string;
   tip?: (v: number) => string;
 }) {
+  // No statewideComparable guard (unlike StatCard / HistoryLineChart): every
+  // bar chart today plots percentages or zoning shares, where a Vermont bar is
+  // meaningful. A count-based bar chart would need one, or it would draw a
+  // statewide total next to two towns.
   const { primary, comparison, state, accent, exporting } = useReport();
   const read =
     readValue ??
