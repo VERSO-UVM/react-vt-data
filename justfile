@@ -314,6 +314,7 @@ get-data start_year end_year only="": build-collection
         -v "{{ DATA_DIR }}:/data:z" \
         -e DATA_DIR=/data \
         -e CENSUS_API_KEY="$CENSUS_API_KEY" \
+        -e NASS_API_KEY \
         localhost/vdc-collection {{ start_year }} {{ end_year }} {{ if only == "" { "" } else { "--only " + only } }}
 
 # --------- 2. Data Cleaning (T) ---------------------
