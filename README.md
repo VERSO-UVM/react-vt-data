@@ -125,7 +125,7 @@ just run-check-api   # run the API in the foreground with full error output
 just check-frontend  # typescript check (npx tsc --noEmit)
 ```
 
-> **Note:** the container and local website workflows both bind `:3000` and `:6767`, so only one can be up at a time. `just dev` recreates the pod; the `local-*` recipes do not stop it automatically.
+> **Note:** the container and local website workflows both bind `:3000` and `:6767`, so only one can be up at a time. `just down` stops the pod; the `local-*` recipes do not stop it automatically.
 
 ## MCP for agents
 
@@ -211,9 +211,17 @@ read-only warehouse volume.
 
 4. Run `git pull` to pull any updates or changes from the `main` branch\
 
-6. Run the `just dev` recipe to restart the app containers for the live site\
-***Note**: If changes update the **ETL process** (`data_collection/`, `data_cleaning/`, `data_loading/`, etc.),*
-then run `just run-etl 2009 2024` before running `just dev` to update the database (This should take ~20-30 minutes). 
+5. Run `just dev` to build and deploy the latest images. It keeps the app pod
+   and frontend nginx running, updates the served static files in place, and
+   replaces only the API container. Reload the page in your browser to get the
+   new frontend. API requests may briefly fail while the API container restarts.
+
+   **Note:** If changes update the **ETL process** (`data_collection/`,
+   `data_cleaning/`, `data_loading/`, etc.), run `just run-etl 2009 2026` before
+   `just dev` to update the database (this should take about 20–30 minutes).
+   `just load-data` builds a replacement warehouse and publishes it atomically,
+   so it can run while the site is up. Existing API connections keep serving
+   the previous warehouse until `just dev` restarts the API.
 
 
 Use the [MCP deployment runbook](docs/guides/mcp.md#deployment-in-this-repository) for the

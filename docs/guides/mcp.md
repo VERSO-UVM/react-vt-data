@@ -462,7 +462,7 @@ does not guarantee that every source is present or current.
    just build-frontend
    ```
 
-4. During the deployment window, recreate the app using the existing recipes:
+4. Build and deploy the app using the existing recipe:
 
    ```sh
    just dev
@@ -470,11 +470,11 @@ does not guarantee that every source is present or current.
    just logs
    ```
 
-   `just dev` stops and recreates the pod and rebuilds both images, so expect
-   downtime. For an existing pod, operators can replace only the API and frontend
-   containers with `just run-api` and `just run-frontend` after stopping the old
-   containers. The maintenance page also lives in this pod and does not survive
-   removing the entire pod.
+   `just dev` rebuilds both images without removing the pod. It updates the
+   static files in the running nginx container and replaces only the API
+   container, so the frontend remains available; API requests may briefly fail
+   during the API restart. `just down` remains available for intentional
+   shutdowns, but is not part of the deployment workflow.
 
 5. Configure the VM's outer reverse proxy/load balancer to terminate HTTPS and
    forward `/api/mcp` and `/api/mcp/health` unchanged to port 3000. Preserve the

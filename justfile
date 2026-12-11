@@ -151,15 +151,33 @@ reset-pod:
 # Combined
 #########
 
-[doc("Run and build both containers.")]
+[doc("Build both images and update the app without stopping the frontend.")]
 [group("Main")]
-dev: down dev-api dev-frontend
-    @echo "frontend hosted @ http://localhost:3000"
-    @echo "api hosted @ http://localhost:3000/api/docs"
+dev: build-pod build-api build-frontend
+    just replace-api
+    just refresh-frontend
 
 [doc("just run containers (if already built).")]
 [group("Main")]
 dev-run: run-api run-frontend
+
+[doc("replace the API container while keeping the app pod and frontend running")]
+[group("Main")]
+replace-api:
+    if podman container exists api; then podman stop --time 10 api; fi
+    just run-api
+
+[doc("copy a newly built frontend into the running nginx container without restarting it")]
+[group("Main")]
+refresh-frontend:
+    if podman container exists frontend; then \
+        if podman container exists frontend-update; then podman rm -f frontend-update; fi; \
+        podman create --name frontend-update localhost/frontend; \
+        podman cp frontend-update:/usr/share/nginx/html/. frontend:/usr/share/nginx/html/; \
+        podman rm frontend-update; \
+    else \
+        just run-frontend; \
+    fi
 
 ## API Container
 #############
