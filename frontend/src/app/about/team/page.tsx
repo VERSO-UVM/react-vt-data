@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import {
   Container,
   Title,
@@ -14,6 +14,15 @@ import {
 import { motion } from 'motion/react';
 import { ArrowUpRightIcon } from '@phosphor-icons/react';
 import { TEAM, type TeamMember } from './team';
+
+function subscribeToHashChange(onChange: () => void) {
+  window.addEventListener('hashchange', onChange);
+  return () => window.removeEventListener('hashchange', onChange);
+}
+
+function getSelectedMemberHash() {
+  return window.location.hash.slice(1);
+}
 
 // ---------------------------------------------------------------------------
 // Team member card
@@ -93,7 +102,30 @@ function TeamCard({
 // ---------------------------------------------------------------------------
 
 export default function OurTeamPage() {
-  const [selected, setSelected] = useState<TeamMember | null>(null);
+  const [selectedByClick, setSelectedByClick] = useState<TeamMember | null>(
+    null,
+  );
+  const selectedMemberHash = useSyncExternalStore(
+    subscribeToHashChange,
+    getSelectedMemberHash,
+    () => '',
+  );
+  const selected =
+    TEAM.find(
+      (member) =>
+        member.name.toLowerCase().replaceAll(' ', '-') === selectedMemberHash,
+    ) ?? selectedByClick;
+
+  const clearMemberHash = () => {
+    if (window.location.hash) {
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}`,
+      );
+      window.dispatchEvent(new Event('hashchange'));
+    }
+  };
 
   return (
     <Container size="lg" py={80}>
@@ -123,14 +155,20 @@ export default function OurTeamPage() {
           <TeamCard
             key={member.name}
             member={member}
-            onSelect={() => setSelected(member)}
+            onSelect={() => {
+              clearMemberHash();
+              setSelectedByClick(member);
+            }}
           />
         ))}
       </SimpleGrid>
 
       <Modal
         opened={selected !== null}
-        onClose={() => setSelected(null)}
+        onClose={() => {
+          clearMemberHash();
+          setSelectedByClick(null);
+        }}
         size="xl"
         radius="md"
         title={null}
