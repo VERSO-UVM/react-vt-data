@@ -15,8 +15,12 @@ import {
 } from '@/components/Reports/health/indicatorRows';
 
 export default function HealthDashboard() {
-  const { primary, comparison, allAreas } = useReport();
-  const rows = buildIndicatorRows(primary.current, comparison.current);
+  const { primary, comparison, state, allAreas } = useReport();
+  const rows = buildIndicatorRows(
+    primary.current,
+    comparison.current,
+    state?.current,
+  );
   const dataYear = Math.max(
     0,
     ...[...primary.current, ...comparison.current].map(
@@ -39,6 +43,7 @@ export default function HealthDashboard() {
           icons={AT_A_GLANCE_ICONS}
           primaryName={primary.name}
           comparisonName={comparison.name}
+          stateName={state?.name}
           countyValues={allAreas?.countyValues}
           rankCounty={rankCounty}
           comparisonCounty={comparisonCounty}
@@ -60,6 +65,11 @@ export default function HealthDashboard() {
             comparison.location
               ? indicatorPlace(comparison.location, comparison.name)
               : { name: comparison.name }
+          }
+          state={
+            state?.location
+              ? indicatorPlace(state.location, state.name)
+              : undefined
           }
           rows={rows}
           categoryOrder={HEALTH_CATEGORY_ORDER}

@@ -10,8 +10,13 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { COMPARISON_COLOR } from './colors';
-import { FORMATS, type FormatKey } from './data';
+import { COMPARISON_COLOR, STATE_COLOR } from './colors';
+import {
+  FORMATS,
+  STATE_COUNT_NOTE,
+  statewideComparable,
+  type FormatKey,
+} from './data';
 import { useReport } from './ReportContext';
 import { ChartBlock } from './Section';
 
@@ -30,13 +35,15 @@ export default function HistoryLineChart({
   title: string;
   format: FormatKey;
 }) {
-  const { timeseries, primary, comparison, accent, exporting } = useReport();
+  const ctx = useReport();
+  const { timeseries, primary, comparison, accent, exporting } = ctx;
+  const state = statewideComparable(format) ? ctx.state : undefined;
   const ts = timeseries?.[source];
   if (!ts) return null;
 
   const years = Array.from(
     new Set(
-      [...ts.primary, ...ts.comparison]
+      [...ts.primary, ...ts.comparison, ...(state ? (ts.state ?? []) : [])]
         .map((r) => Number(r.year))
         .filter((y) => Number.isFinite(y)),
     ),
@@ -49,6 +56,7 @@ export default function HistoryLineChart({
     year,
     [primary.name]: at(ts.primary, year),
     [comparison.name]: at(ts.comparison, year),
+    ...(state && ts.state && { [state.name]: at(ts.state, year) }),
   }));
   const f = FORMATS[format];
 
@@ -65,18 +73,26 @@ export default function HistoryLineChart({
     };
   };
   const pc = change(primary.name);
-  const cc = change(comparison.name);
   const verb = (n: number) => (n >= 0 ? 'grew' : 'fell');
   const short = (n: string) => n.replace(/, Vermont$/, '');
+  const signed = (n: number) =>
+    `${n >= 0 ? '+' : '-'}${Math.abs(n).toFixed(0)}%`;
+  // "(South Burlington: +38%; Vermont: +12%)"
+  const others = [comparison.name, ...(state ? [state.name] : [])]
+    .map((name) => ({ name, c: change(name) }))
+    .filter((o) => o.c)
+    .map((o) => `${short(o.name)}: ${signed(o.c!.pct)}`);
   const insight = pc
     ? `${short(primary.name)} ${verb(pc.pct)} ${Math.abs(pc.pct).toFixed(0)}% since ${pc.from}` +
-      (cc
-        ? ` (${short(comparison.name)}: ${cc.pct >= 0 ? '+' : '-'}${Math.abs(cc.pct).toFixed(0)}%).`
-        : '.')
+      (others.length ? ` (${others.join('; ')}).` : '.')
     : undefined;
 
   return (
-    <ChartBlock title={title} insight={insight}>
+    <ChartBlock
+      title={title}
+      note={ctx.state && !state ? STATE_COUNT_NOTE : undefined}
+      insight={insight}
+    >
       <ResponsiveContainer width="100%" height={300}>
         <LineChart
           data={data}
@@ -108,6 +124,17 @@ export default function HistoryLineChart({
             strokeWidth={2}
             dot={false}
           />
+          {state && ts.state && (
+            <Line
+              isAnimationActive={!exporting}
+              type="monotone"
+              dataKey={state.name}
+              stroke={STATE_COLOR}
+              strokeWidth={2}
+              strokeDasharray="6 4"
+              dot={false}
+            />
+          )}
         </LineChart>
       </ResponsiveContainer>
     </ChartBlock>

@@ -12,13 +12,14 @@ import {
   Stack,
   Text,
   Title,
+  Tooltip,
 } from '@mantine/core';
 import {
   IconBriefcase,
   IconHeartbeat,
   IconHome2,
   IconMap2,
-  IconArrowRight,
+  IconInfoCircle,
   IconArrowUpRight,
   IconPencil,
   IconUsers,
@@ -36,6 +37,7 @@ import classes from './TopicLanding.module.css';
 import { SECTIONS, postSection, resolveLocation } from './reportData';
 import {
   COMPARISON_COLOR,
+  STATE_COLOR,
   TOPIC_ACCENTS,
 } from '@/components/Reports/shared/colors';
 import { DashboardSection, TOPIC_SLUGS, topicPath } from './topics';
@@ -245,22 +247,39 @@ export default function TopicLanding() {
           {[
             [COLORS.spruce, myLocation.name],
             [COMPARISON_COLOR, comparison.name],
+            // Keyed by position, not name: both places start as the default
+            // "Vermont" before the profile loads, and duplicate keys leave a
+            // stale "Vermont" behind once the real places arrive.
           ].map(([color, name], i) => (
-            <Group key={name} gap="md" wrap="nowrap">
-              {i === 1 && <IconArrowRight size={16} color={COLORS.slate} />}
-              <Group gap={8} wrap="nowrap">
-                <Box
-                  w={10}
-                  h={10}
-                  bg={color}
-                  style={{ borderRadius: '50%', flexShrink: 0 }}
-                />
-                <Text fw={600} c={COLORS.ink}>
-                  {name}
-                </Text>
-              </Group>
+            <Group key={i} gap={8} wrap="nowrap">
+              <Box
+                w={10}
+                h={10}
+                bg={color}
+                style={{ borderRadius: '50%', flexShrink: 0 }}
+              />
+              <Text fw={600} c={COLORS.ink}>
+                {name}
+              </Text>
             </Group>
           ))}
+          {/* The reports add Vermont as a third, benchmark series; say so
+              here without crowding the cards with statewide numbers. */}
+          {myLocation.type !== 'state' && comparison.type !== 'state' && (
+            <Tooltip
+              multiline
+              w={260}
+              withArrow
+              label="Each report also shows Vermont as a statewide benchmark, where its numbers are comparable. You can hide it with the Show Vermont switch."
+            >
+              <Group gap={6} wrap="nowrap" style={{ cursor: 'help' }}>
+                <IconInfoCircle size={16} color={STATE_COLOR} />
+                <Text size="sm" c={COLORS.slate}>
+                  Reports also compare with Vermont
+                </Text>
+              </Group>
+            </Tooltip>
+          )}
           <Button
             variant="subtle"
             size="compact-sm"

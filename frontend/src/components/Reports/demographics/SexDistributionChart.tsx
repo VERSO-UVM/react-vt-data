@@ -35,7 +35,10 @@ function SexDonut({
   ];
   return (
     <Stack align="center" gap="xs">
-      <Text fw={600}>{title}</Text>
+      {/* Two lines for every title, so the donuts line up when one wraps. */}
+      <Text fw={600} ta="center" mih={50} lineClamp={2}>
+        {title.replace(/, Vermont$/, '')}
+      </Text>
       <ResponsiveContainer width="100%" height={220}>
         <PieChart responsive>
           <Pie
@@ -64,26 +67,22 @@ function SexDonut({
 }
 
 export default function SexDistributionChart() {
-  const { primary, comparison, accent, exporting } = useReport();
+  const { primary, comparison, state, accent, exporting } = useReport();
+  const places = [primary, comparison, ...(state ? [state] : [])];
   return (
     <ChartBlock title="Sex Distribution">
       <Grid justify="space-around" align="flex-start">
-        <Grid.Col span={6}>
-          <SexDonut
-            title={primary.name}
-            rows={primary.current}
-            accent={accent}
-            exporting={exporting}
-          />
-        </Grid.Col>
-        <Grid.Col span={6}>
-          <SexDonut
-            title={comparison.name}
-            rows={comparison.current}
-            accent={accent}
-            exporting={exporting}
-          />
-        </Grid.Col>
+        {/* Keyed by position: the two places can share a name. */}
+        {places.map((place, i) => (
+          <Grid.Col key={i} span={12 / places.length}>
+            <SexDonut
+              title={place.name}
+              rows={place.current}
+              accent={accent}
+              exporting={exporting}
+            />
+          </Grid.Col>
+        ))}
       </Grid>
     </ChartBlock>
   );
