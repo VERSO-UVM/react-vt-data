@@ -181,8 +181,13 @@ To ship:
 2. Switch to `appuser0` using `sudo su - appuser0`.
 3. Ensure the current directory is "react-vt-data" using `cd react-vt-data` and `pwd`.
 4. Pull the new changes on the main branch using `git pull`.
-5. If data collection, cleaning, or loading code changed (ETL), run `just run-etl 2009 2024`. If these files have no changes, you can skip this step. If there is a DB connection issue for `warehouse.duckdb`, run `just down`, and rerun `just load-data`.
-5. Run `just dev` to restart the app containers. 
+5. If data collection, cleaning, or loading code changed (ETL), run
+   `just run-etl 2009 2026`. The loader publishes a new warehouse atomically
+   and can run while the app is up.
+6. Run `just dev` to rebuild and deploy. It keeps the pod and frontend running,
+   updates static frontend files in place, and restarts only the API container.
+   The frontend remains reachable; API requests may briefly fail during its
+   restart.
 
 The step-by-step version is in the
 [README](../README.md#virtual-machine-vm-deployment); the verification checklist

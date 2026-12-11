@@ -67,6 +67,10 @@
 3. **LOADING:** `CLEANED` DuckLake tables are loaded into a DuckDB database named [`backend/Data/warehouse.duckdb`](../../backend/Data/warehouse.duckdb), where the API routes point to.
 
 - The loading process is orchestrated using the `just load-data` justfile recipe, which calls upon the [`backend/run_data_loading.py`](../../backend/run_data_loading.py) script.
+- Loading builds a new warehouse in a temporary directory, then atomically
+  replaces `warehouse.duckdb` only after every table succeeds. This can run
+  while the API serves the previous file; restart the API to make it read the
+  newly published warehouse.
 
 _**NOTE:**_ The entire ETL process can be run with the `just run-etl {start_year} {end_year}` justfile recipe
 

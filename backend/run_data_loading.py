@@ -14,6 +14,7 @@ python -m run_data_loading
 
 import logging
 import os
+import tempfile
 from pathlib import Path
 
 import duckdb
@@ -25,6 +26,10 @@ ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv("DATA_DIR", ROOT / "Data"))
 
 logger = logging.getLogger(__name__)
+
+
+def _publish_warehouse(staging_path: Path, warehouse_path: Path) -> None:
+    os.replace(staging_path, warehouse_path)
 
 
 def get_cleaned_tables(db_con: duckdb.DuckDBPyConnection) -> list[str]:
@@ -49,58 +54,71 @@ def get_cleaned_tables(db_con: duckdb.DuckDBPyConnection) -> list[str]:
 
 def create_duckdb():
     warehouse_path = DATA_DIR / "warehouse.duckdb"
+    schema_path = DATA_DIR / "warehouse.schema.json"
     lake_db_path = DATA_DIR / "lake"
     storage_path = DATA_DIR / "lake.files"
 
-    db_con = duckdb.connect(str(warehouse_path))
-
-    db_con.execute(
-        f"""
-        ATTACH '{lake_db_path.as_posix()}'
-        AS lake (
-            TYPE ducklake,
-            DATA_PATH '{storage_path.as_posix()}',
-            OVERRIDE_DATA_PATH TRUE
-        )
-        """
-    )
-
-    tables = get_cleaned_tables(db_con)
-    total_tables = len(tables)
-
-    failed = []
-
-    for i, table in enumerate(tables):
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(
+        dir=DATA_DIR, prefix=".warehouse-build-"
+    ) as temp_dir:
+        staging_dir = Path(temp_dir)
+        staging_path = staging_dir / "warehouse.duckdb"
+        staging_schema_path = staging_dir / "warehouse.schema.json"
+        db_con = duckdb.connect(str(staging_path))
         try:
             db_con.execute(
-                f'''
-                CREATE OR REPLACE TABLE "{table}"
-                AS
-                SELECT *
-                FROM lake.CLEANED."{table}"
-                '''
+                f"""
+                ATTACH '{lake_db_path.as_posix()}'
+                AS lake (
+                    TYPE ducklake,
+                    DATA_PATH '{storage_path.as_posix()}',
+                    OVERRIDE_DATA_PATH TRUE
+                )
+                """
             )
-        except duckdb.Error as e:
-            failed.append((table, str(e)))
 
-        print(
-            f"\r{i + 1}/{total_tables} processed",
-            end="",
-            flush=True,
-        )
+            tables = get_cleaned_tables(db_con)
+            total_tables = len(tables)
 
-    print()  # end the \r progress line
-    if failed:
-        logger.error("%d tables failed:", len(failed))
-        for table, error in failed:
-            logger.error("  %s: %s", table, error)
+            failed = []
 
-    db_con.execute("DETACH lake")
-    try:
-        # Record what was built; compatibility is checked later by the MCP tests.
-        schema_path = write_schema_snapshot(db_con, DATA_DIR / "warehouse.schema.json")
-    finally:
-        db_con.close()
+            for i, table in enumerate(tables):
+                try:
+                    db_con.execute(
+                        f'''
+                        CREATE OR REPLACE TABLE "{table}"
+                        AS
+                        SELECT *
+                        FROM lake.CLEANED."{table}"
+                        '''
+                    )
+                except duckdb.Error as e:
+                    failed.append((table, str(e)))
+
+                print(
+                    f"\r{i + 1}/{total_tables} processed",
+                    end="",
+                    flush=True,
+                )
+
+            print()
+            if failed:
+                logger.error("%d tables failed:", len(failed))
+                for table, error in failed:
+                    logger.error("  %s: %s", table, error)
+                raise RuntimeError(
+                    f"{len(failed)} table(s) failed to load; "
+                    "the existing warehouse was left unchanged"
+                )
+
+            # Record what was built; compatibility is checked later by the MCP tests.
+            write_schema_snapshot(db_con, staging_schema_path)
+        finally:
+            db_con.close()
+
+        _publish_warehouse(staging_path, warehouse_path)
+        os.replace(staging_schema_path, schema_path)
 
     logger.info("DATABASE COMPLETED!")
     logger.info("Schema snapshot: %s", schema_path)
