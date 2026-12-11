@@ -74,8 +74,8 @@ def build_and_transform(con: duckdb.DuckDBPyConnection) -> None:
                 {code_sql("Value")} AS value_code,
 
                 -- new col for cv code
-                {number_sql('"CV (%)"')} AS cv_percent,
-                {code_sql('"CV (%)"')} AS cv_code,
+                {number_sql('"CV (%)"')} AS coefficient_of_variation_percent,
+                {code_sql('"CV (%)"')} AS coefficient_of_variation_code,
 
                 LOWER(agg_level_desc) AS agg_level,
                 LOWER(prodn_practice_desc) AS prod_practice,
