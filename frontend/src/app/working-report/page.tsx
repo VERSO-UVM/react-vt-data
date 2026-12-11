@@ -538,9 +538,10 @@ export default function WorkingReport() {
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
   );
 
-  // Set inclusion for every chart based on the user's interests: a chart is
-  // included only if it shares a category with an interest. With no
-  // interests selected, nothing matches, so the report starts empty.
+  // Set inclusion for every auto-populated chart based on the user's
+  // interests: a chart is included only if it shares a category with an
+  // interest. With no interests selected, none are. Charts saved from other
+  // pages were added by hand, so interests don't affect them.
   const applyInterestExclusions = (currentInterests: string[]) => {
     chartDefs.forEach((def) => {
       const matches =
@@ -548,15 +549,6 @@ export default function WorkingReport() {
         !!def.categories?.some((cat) => currentInterests.includes(cat));
       if (matches) includeById(def.id);
       else excludeById(def.id);
-    });
-    savedItems.forEach((item) => {
-      const matches =
-        currentInterests.length > 0 &&
-        !!('categories' in item ? item.categories : undefined)?.some(
-          (cat: string) => currentInterests.includes(cat),
-        );
-      if (matches) includeById(item.id);
-      else excludeById(item.id);
     });
   };
 

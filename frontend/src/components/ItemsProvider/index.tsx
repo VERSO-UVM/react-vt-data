@@ -76,6 +76,8 @@ export const useItems = create<ItemsStore>()(
       addItem: (item) =>
         set((s) => ({
           items: [...s.items.filter((x) => x.id !== item.id), item],
+          // Adding a chart that was hidden in the report shows it again.
+          excludedIds: s.excludedIds.filter((id) => id !== item.id),
         })),
       removeItem: (id) =>
         set((s) => ({ items: s.items.filter((i) => i.id !== id) })),
