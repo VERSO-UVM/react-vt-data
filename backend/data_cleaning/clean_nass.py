@@ -1,23 +1,3 @@
-# - CV Abbreviations -
-# D Withheld to avoid disclosing data for individual operations.
-# DU Beginning January 2015, NASS no longer publish preliminary prices. NASS
-# continues to publish full-month prices. For a detailed explanation of this change,
-# see
-# http://www.nass.usda.gov/Surveys/Guide_to_NASS_Surveys/Prices/updates.pdf.
-# GE Greater than or equal.
-# GT Greater than
-# H Coefficient of variation or generalized coefficient of variation is greater than or
-# equal to 99.95 percent or the standard error is greater than or equal to 99.95
-# percent of the mean.
-# L Coefficient of variation or generalized coefficient of variation is less than
-# 0.05 percent or the standard error is less than 0.05 percent of the mean.
-# LE Less than or equal.
-# LT Less than.
-# NA Not available.
-# S Insufficient number of reports to establish an estimate.
-# X Not applicable.
-# Z Less than half the rounding unit.
-# --------------------------------------
 import duckdb
 
 from data_cleaning.geo_lookup import load_initcap
@@ -57,17 +37,17 @@ def build_and_transform(con: duckdb.DuckDBPyConnection) -> None:
     con.execute(f"""---sql
         CREATE OR REPLACE TABLE lake.CLEANED.nass AS 
             SELECT 
-                LOWER(commodity_desc) AS commodity,
-                LOWER(class_desc) AS class,
+                LOWER(commodity_desc) AS commodity_desc,
+                LOWER(class_desc) AS class_desc,
                 LOWER(TRIM(REGEXP_REPLACE(short_desc, '^.*-', ''))) AS short_desc,
-                LOWER(freq_desc) AS frequency,
+                LOWER(freq_desc) AS freq,
                 LOWER(domain_desc) AS domain,
                 LOWER(source_desc) AS source,
                 LOWER(reference_period_desc) AS period,
                 LOWER(util_practice_desc) AS util_practice_desc,
                 LOWER(unit_desc) AS unit_desc,
                 LOWER(domaincat_desc) AS domain_category,
-                LOWER(statisticcat_desc) AS stat_category,
+                LOWER(statisticcat_desc) AS statisticcat_desc,
                 TRY_CAST(year AS INTEGER) AS year,
 
                 -- new col for value code separate from value
@@ -85,8 +65,14 @@ def build_and_transform(con: duckdb.DuckDBPyConnection) -> None:
                 LOWER(county_name) AS county_name,
 
                 state_fips_code AS state_fips,
-                county_code AS county_fips,
-                county_ansi as county_ansi,
+                CASE
+                    WHEN county_code <> '998' THEN county_code
+                END AS county_fips,
+                CASE
+                    WHEN county_code <> '998'
+                    THEN concat(state_fips_code, county_code)
+                END AS fips,
+                county_ansi AS county_ansi,
 
                 FROM lake.RAW.nass
             """)
