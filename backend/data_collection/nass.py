@@ -230,7 +230,7 @@ def run_filter(nass_source: str, years: range, **filters) -> pd.DataFrame | None
         elif count > 50000:
             logger.warning(f"TOO LARGE ({count}): {table_name}")
         else:
-            return get_NASS_data(params, table_name)
+            df = get_NASS_data(params, table_name)
 
         logger.info(f"OK ({count}): {table_name}")
         time.sleep(1)

@@ -164,7 +164,7 @@ The justfile loads this file automatically (`set dotenv-filename := ".env"`), so
 | `MCP_BEARER_TOKENS`                                                                                                    | bearer mode                     | Comma-separated tokens, one per consumer. Generate each with `just mcp-token`.                                                      |
 | `MCP_ALLOWED_HOSTS`, `MCP_ALLOWED_ORIGINS`                                                                             | deployed MCP                    | Explicit hostname and origin allowlists for the deployed endpoint.                                                                  |
 | `MCP_HOST`, `MCP_PORT`                                                                                                 | optional standalone MCP         | Default `127.0.0.1:6768`; local no-auth/development modes require loopback.                                                         |
-| `MCP_MAX_ROWS`, `MCP_MAX_BYTES`, `MCP_QUERY_TIMEOUT`, `MCP_MAX_CONCURRENCY`, `MCP_RATE_LIMIT`, `MCP_MAX_REQUEST_BYTES` | optional MCP limits             | Response, query, concurrency, and HTTP limits; see [MCP configuration](docs/guides/mcp.md#configuration).                                  |
+| `MCP_MAX_ROWS`, `MCP_MAX_BYTES`, `MCP_QUERY_TIMEOUT`, `MCP_MAX_CONCURRENCY`, `MCP_RATE_LIMIT`, `MCP_MAX_REQUEST_BYTES` | optional MCP limits             | Response, query, concurrency, and HTTP limits; see [MCP configuration](docs/guides/mcp.md#configuration).                           |
 
 Notes:
 
@@ -201,20 +201,19 @@ read-only warehouse volume.
 ### Updating Changes to the Live Site
 
 1. SSH into the UVM Virtual Machine using `ssh yournetid@vtdatacollab.uvm.edu`\
-***Note**: You must either be on UVM Wi-Fi or the remote VPN for VM access*
+   _**Note**: You must either be on UVM Wi-Fi or the remote VPN for VM access_
 
-2. Switch your account to *appuser0* using `sudo su - appuser0`\
-***Note**: You can verify it is correct using the `whoami` command. (It should echo `appuser0`*
+2. Switch your account to _appuser0_ using `sudo su - appuser0`\
+   _**Note**: You can verify it is correct using the `whoami` command. (It should echo `appuser0`_
 
 3. Ensure the correct working directory using `ls` and `cd react-vt-data`\
-***Note**: The parent folder should be `react-vt-data`*
+   _**Note**: The parent folder should be `react-vt-data`_
 
 4. Run `git pull` to pull any updates or changes from the `main` branch\
 
-6. Run the `just dev` recipe to restart the app containers for the live site\
-***Note**: If changes update the **ETL process** (`data_collection/`, `data_cleaning/`, `data_loading/`, etc.),*
-then run `just run-etl 2009 2024` before running `just dev` to update the database (This should take ~20-30 minutes). 
-
+5. Run the `just dev` recipe to restart the app containers for the live site\
+   _**Note**: If changes update the **ETL process** (`data_collection/`, `data_cleaning/`, `data_loading/`, etc.),_
+   then run `just run-etl 2009 2024` before running `just dev` to update the database (This should take ~20-30 minutes).
 
 Use the [MCP deployment runbook](docs/guides/mcp.md#deployment-in-this-repository) for the
 environment configuration, image build and rollout procedure, HTTPS proxy
