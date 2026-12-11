@@ -16,6 +16,7 @@ from data_collection import (
     gazetteer,
     historic_population,
     housing,
+    nass,
     parcels,
     qcew,
     wastewater,
@@ -32,6 +33,7 @@ YEARLY_SCRAPERS = [
     economic,
     education,
     housing,
+    nass,
     qcew,
 ]
 

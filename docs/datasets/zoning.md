@@ -40,24 +40,24 @@ tables that downstream queries read; see the
 
 ### Identity & district attributes
 
-| Column                      | Type           | Definition                                                                                                         | Possible values                                                                                             | Non-null       |
-| --------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- | -------------- |
-| `OBJECT_ID`                 | `INTEGER`      | Sequential integer identifier for each zoning district polygon across all municipalities. Unique; the primary key. | 1 – 1740 (1,739 distinct; one integer is unused)                                                            | 1,739 (100.0%) |
-| `County`                    | `VARCHAR`      | Vermont county containing the district.                                                                            | 14 Vermont counties                                                                                         | 1,739 (100.0%) |
-| `RPC`                       | `VARCHAR`      | Abbreviation of the Regional Planning Commission serving the municipality.                                         | `CCRPC`, `NVDA`, `TRORC`, `RRPC`, `ACRPC`, `CVRPC`, `NWRPC`, `BCRC`, `WRC`, `MARC`, `LCPC`                  | 1,739 (100.0%) |
-| `Municipal_Name`            | `VARCHAR`      | Name of the municipality (town, city, or village) whose bylaw defines the district.                                | 208 distinct; trailing space on almost every value                                                          | 1,739 (100.0%) |
-| `GEO_ID`                    | `VARCHAR`      | Census geographic identifier (GEOID) for the municipality, used to join to Census data. Missing for 132 rows (Fixed in `clean_zoning.py`)     | 10-digit string, e.g. `5000929125`                                                                          | 1,607 (92.4%)  |
-| `District_Name`             | `VARCHAR`      | Full name of the district as written in the municipal bylaw.                                                       | Free text (1,026 distinct)                                                                                  | 1,739 (100.0%) |
-| `Abbreviated_District_Name` | `VARCHAR`      | Short abbreviation of the district name used on maps and tables.                                                   | Free text (873 distinct)                                                                                    | 1,739 (100.0%) |
-| `District_Type`             | `VARCHAR`      | Classification of the district by primary land-use character.                                                      | `Mixed with Residential`, `Primarily Residential`, `Nonresidential`, `Overlay not Affecting Use`, `Overlay` | 1,739 (100.0%) |
-| `Bylaw_Date`                | `TIMESTAMP_MS` | Date of the bylaw document the district data was collected from.                                                   | 2006-10-24 – 2024-06-12                                                                                     | 1,235 (71.0%)  |
-| `Elderly_Housing_District`  | `VARCHAR`      | Whether the district is designated specifically for elderly housing.                                               | `No`, `Yes`                                                                                                 | 1,736 (99.8%)  |
-| `District_Mapped`           | `VARCHAR`      | Whether the district has a corresponding mapped boundary.                                                          | `Yes`, `No`                                                                                                 | 1,738 (99.9%)  |
-| `Overlay_District`          | `VARCHAR`      | Whether the record is an overlay layered on top of a base district.                                                | `No`, `Yes`                                                                                                 | 1,738 (99.9%)  |
-| `Base_Density`              | `DOUBLE`       | Baseline maximum residential density for the district, in units per acre.                                          | 0 – 40                                                                                                      | 408 (23.5%)    |
-| `Shape_Length`              | `DOUBLE`       | Perimeter of the district polygon, inherited from the source GIS layer. See [Known quirks](#known-quirks).         | 183.4 – 544,826                                                                                             | 1,739 (100.0%) |
-| `Shape_Area`                | `DOUBLE`       | Area of the district polygon, inherited from the source GIS layer. See [Known quirks](#known-quirks).              | 1,957 – 138,577,270                                                                                         | 1,739 (100.0%) |
-| `geometry`                  | `BLOB (WKB)`   | District boundary. WKB-encoded `MULTIPOLYGON`, EPSG:4326 (lon/lat). Decode with `ST_GeomFromWKB(geometry)`.        | `MULTIPOLYGON` (all rows)                                                                                   | 1,739 (100.0%) |
+| Column                      | Type           | Definition                                                                                                                                | Possible values                                                                                             | Non-null       |
+| --------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------- |
+| `OBJECT_ID`                 | `INTEGER`      | Sequential integer identifier for each zoning district polygon across all municipalities. Unique; the primary key.                        | 1 – 1740 (1,739 distinct; one integer is unused)                                                            | 1,739 (100.0%) |
+| `County`                    | `VARCHAR`      | Vermont county containing the district.                                                                                                   | 14 Vermont counties                                                                                         | 1,739 (100.0%) |
+| `RPC`                       | `VARCHAR`      | Abbreviation of the Regional Planning Commission serving the municipality.                                                                | `CCRPC`, `NVDA`, `TRORC`, `RRPC`, `ACRPC`, `CVRPC`, `NWRPC`, `BCRC`, `WRC`, `MARC`, `LCPC`                  | 1,739 (100.0%) |
+| `Municipal_Name`            | `VARCHAR`      | Name of the municipality (town, city, or village) whose bylaw defines the district.                                                       | 208 distinct; trailing space on almost every value                                                          | 1,739 (100.0%) |
+| `GEO_ID`                    | `VARCHAR`      | Census geographic identifier (GEOID) for the municipality, used to join to Census data. Missing for 132 rows (Fixed in `clean_zoning.py`) | 10-digit string, e.g. `5000929125`                                                                          | 1,607 (92.4%)  |
+| `District_Name`             | `VARCHAR`      | Full name of the district as written in the municipal bylaw.                                                                              | Free text (1,026 distinct)                                                                                  | 1,739 (100.0%) |
+| `Abbreviated_District_Name` | `VARCHAR`      | Short abbreviation of the district name used on maps and tables.                                                                          | Free text (873 distinct)                                                                                    | 1,739 (100.0%) |
+| `District_Type`             | `VARCHAR`      | Classification of the district by primary land-use character.                                                                             | `Mixed with Residential`, `Primarily Residential`, `Nonresidential`, `Overlay not Affecting Use`, `Overlay` | 1,739 (100.0%) |
+| `Bylaw_Date`                | `TIMESTAMP_MS` | Date of the bylaw document the district data was collected from.                                                                          | 2006-10-24 – 2024-06-12                                                                                     | 1,235 (71.0%)  |
+| `Elderly_Housing_District`  | `VARCHAR`      | Whether the district is designated specifically for elderly housing.                                                                      | `No`, `Yes`                                                                                                 | 1,736 (99.8%)  |
+| `District_Mapped`           | `VARCHAR`      | Whether the district has a corresponding mapped boundary.                                                                                 | `Yes`, `No`                                                                                                 | 1,738 (99.9%)  |
+| `Overlay_District`          | `VARCHAR`      | Whether the record is an overlay layered on top of a base district.                                                                       | `No`, `Yes`                                                                                                 | 1,738 (99.9%)  |
+| `Base_Density`              | `DOUBLE`       | Baseline maximum residential density for the district, in units per acre.                                                                 | 0 – 40                                                                                                      | 408 (23.5%)    |
+| `Shape_Length`              | `DOUBLE`       | Perimeter of the district polygon, inherited from the source GIS layer. See [Known quirks](#known-quirks).                                | 183.4 – 544,826                                                                                             | 1,739 (100.0%) |
+| `Shape_Area`                | `DOUBLE`       | Area of the district polygon, inherited from the source GIS layer. See [Known quirks](#known-quirks).                                     | 1,957 – 138,577,270                                                                                         | 1,739 (100.0%) |
+| `geometry`                  | `BLOB (WKB)`   | District boundary. WKB-encoded `MULTIPOLYGON`, EPSG:4326 (lon/lat). Decode with `ST_GeomFromWKB(geometry)`.                               | `MULTIPOLYGON` (all rows)                                                                                   | 1,739 (100.0%) |
 
 ### Single-family housing (`F1F`)
 
@@ -232,8 +232,8 @@ The Atlas documentation also lists `FIPS6`, `GIS_ID`, `Last_Update`,
 
 ```sql
 -- Districts where 4+ unit housing is permitted by right, by RPC
-SELECT 
-  RPC, 
+SELECT
+  RPC,
   COUNT(*) AS districts
 FROM lake.RAW.zoning
 WHERE F4F_Allowance = 'Permitted'
@@ -241,16 +241,16 @@ GROUP BY RPC
 ORDER BY districts DESC;
 
 -- Trim names before joining to other tables
-SELECT 
-  TRIM(Municipal_Name) AS town, 
-  District_Name, 
+SELECT
+  TRIM(Municipal_Name) AS town,
+  District_Name,
   F1F_Min_Lot_Size
 FROM lake.RAW.zoning
 WHERE TRIM(Municipal_Name) = 'Middlebury';
 
 -- Geometry back to a spatial type
-SELECT 
-  OBJECT_ID, 
+SELECT
+  OBJECT_ID,
   ST_GeomFromWKB(geometry) AS geom
 FROM lake.RAW.zoning;
 ```

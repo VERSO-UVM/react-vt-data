@@ -5,13 +5,12 @@ day-to-day commands are in the [root README](../README.md).
 
 ## Layout
 
-| Folder                         | What belongs there                                                    |
-| ------------------------------ | --------------------------------------------------------------------- |
-| [architecture/](architecture/) | How the system is built and why: pipeline, containers, filter design  |
-| [datasets/](datasets/)         | One page per raw lake table (`lake.RAW.*`): source, columns, quirks   |
-| [guides/](guides/)             | Task-oriented how-tos and runbooks (MCP setup, deployment, data coverage notes, publishing a data blog post) |
+| Folder                         | What belongs there                                                                                                             |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| [architecture/](architecture/) | How the system is built and why: pipeline, containers, filter design                                                           |
+| [datasets/](datasets/)         | One page per raw lake table (`lake.RAW.*`): source, columns, quirks                                                            |
+| [guides/](guides/)             | Task-oriented how-tos and runbooks (MCP setup, deployment, data coverage notes)                                                |
 | [reports/](reports/)           | Dated issue audits and findings; Old Office of Engagement report examples in which this tool attempts to emulate automatically |
-
 
 ## Conventions
 
@@ -24,7 +23,7 @@ day-to-day commands are in the [root README](../README.md).
 ## Dataset pages
 
 Pages with a full column reference are marked ✅; the rest are placeholders
-waiting for someone to fill in the table. Copy [zoning](datasets/zoning.md) 
+waiting for someone to fill in the table. Copy [zoning](datasets/zoning.md)
 to use as the dataset documentation template.
 
 | Table                                                    | Status |

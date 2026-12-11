@@ -72,3 +72,6 @@ tmp/
 
 # Data Chat eval runs (docs/guides/chat-evals.md)
 backend/evals/chat/results/
+
+# Temporary vscode settings
+.vscode/*

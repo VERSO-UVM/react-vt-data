@@ -52,5 +52,16 @@
     "editor.formatOnSave": true,
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
-  "prettier.requireConfig": true
+  "prettier.requireConfig": true,
+  "duckdb.databases": [
+    {
+      "alias": "warehouse",
+      "type": "file",
+      "path": "/Users/sethsmac/Desktop/FSRIInternship/react-vt-data/backend/Data/warehouse.duckdb",
+      "readOnly": true,
+      "attached": true
+    }
+  ],
+  "duckdb.defaultDatabase": "warehouse",
+  "python.terminal.useEnvFile": true
 }
