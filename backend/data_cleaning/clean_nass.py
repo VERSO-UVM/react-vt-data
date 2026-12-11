@@ -37,17 +37,17 @@ def build_and_transform(con: duckdb.DuckDBPyConnection) -> None:
     con.execute(f"""---sql
         CREATE OR REPLACE TABLE lake.CLEANED.nass AS 
             SELECT 
-                LOWER(commodity_desc) AS commodity_desc,
-                LOWER(class_desc) AS class_desc,
-                LOWER(TRIM(REGEXP_REPLACE(short_desc, '^.*-', ''))) AS short_desc,
-                LOWER(freq_desc) AS freq,
+                LOWER(commodity_desc) AS commodity,
+                LOWER(class_desc) AS class,
+                LOWER(TRIM(REGEXP_REPLACE(short_desc, '^.*-', ''))) AS variable,
+                LOWER(freq_desc) AS frequency,
                 LOWER(domain_desc) AS domain,
                 LOWER(source_desc) AS source,
                 LOWER(reference_period_desc) AS period,
-                LOWER(util_practice_desc) AS util_practice_desc,
-                LOWER(unit_desc) AS unit_desc,
+                LOWER(util_practice_desc) AS util_practice,
+                LOWER(unit_desc) AS unit,
                 LOWER(domaincat_desc) AS domain_category,
-                LOWER(statisticcat_desc) AS statisticcat_desc,
+                LOWER(statisticcat_desc) AS stat_category,
                 TRY_CAST(year AS INTEGER) AS year,
 
                 -- new col for value code separate from value
