@@ -48,8 +48,7 @@ forecast-limits.
     earnings, health insurance) never declared their margins and kept the
     "not included" caveat. After fixing them, Haiku's Rank rerun scored 93%
     at 8.0/10 (run `20261118-153908`), and every answer used the margins.
-  - Haiku's answers run about 170 words against the prompt's 150; Sol's about
-    100.
+  - Haiku's answers run about 170 words against the prompt's 150; Sol's about 100.
   - Before the Mix fix, answers citing 2024 jobs were marked unsupported
     (Sol 90% and Haiku 77% on Mix). The reference pins its first and last
     years, so move the last year forward when the warehouse gains one.

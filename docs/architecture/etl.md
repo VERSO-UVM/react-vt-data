@@ -87,13 +87,13 @@ _**NOTE:**_ The entire ETL process can be run with the `just run-etl {start_year
 
 The schema governs filtering and joining. It is laid out as follows:
 
-- *target_table* (formerly primary dataset): the dataset to be joined onto. falls back to "default." This what the 'main logic' is done to in the SELECT clause of the SQL query.
-  - *filter_table* (formerly secondary dataset): the dataset we're using to filter the primary dataset
-    - *join_key*: the column to join on. see `FilterSource` in [`backend/api/models/request_models.py`](../../backend/api/models/request_models.py)
-    - *join_type*: what type of join, either SQL standard (eg left) or spatial
-    - *value_col*: the column where data _values_ are stored.
-    - *var_col*: the column where _variable names_ are stored.
-    - *columns*: ORDERED {label, column} pairs. The order is the filter cascade order; the label is what frontend shows; the column is what is sent back to the sql
-    - *range*: if the final value shouldn't be a set of categories, but instead a numerical range, then it goes in this column.
+- _target_table_ (formerly primary dataset): the dataset to be joined onto. falls back to "default." This what the 'main logic' is done to in the SELECT clause of the SQL query.
+  - _filter_table_ (formerly secondary dataset): the dataset we're using to filter the primary dataset
+    - _join_key_: the column to join on. see `FilterSource` in [`backend/api/models/request_models.py`](../../backend/api/models/request_models.py)
+    - _join_type_: what type of join, either SQL standard (eg left) or spatial
+    - _value_col_: the column where data _values_ are stored.
+    - _var_col_: the column where _variable names_ are stored.
+    - _columns_: ORDERED {label, column} pairs. The order is the filter cascade order; the label is what frontend shows; the column is what is sent back to the sql
+    - _range_: if the final value shouldn't be a set of categories, but instead a numerical range, then it goes in this column.
 
-**Note**:  *value_col* and *var_col* both are premised on the idea that the dataset is in a **tidy** format: one row per observation, with variable in the 'discriminator; column.
+**Note**: _value_col_ and _var_col_ both are premised on the idea that the dataset is in a **tidy** format: one row per observation, with variable in the 'discriminator; column.

@@ -14,11 +14,11 @@ In both situation above, we want _multiple filters_. This means that the filters
 Instead, we will opt for a series of nested components. * indicates level, number indicates properties.
 
 1. **FilterWrap** -- Overall component for rendering and getting data from lots of filters.
-   - *Props*:
+   - _Props_:
      - `data` -- null from parent
      - `selectData` -- from parent, sets the data value
      - `filterlist` -- set of definitions of which filters to include
-   - *Internal state*:
+   - _Internal state_:
      - list of filterspecs, all initially null, built from filterlist with a factory component.
        - `FilterSpec` = (source, FilterValue[])
          - `FilterValue` is either string or range

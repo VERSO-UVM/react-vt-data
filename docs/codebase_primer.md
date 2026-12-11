@@ -111,18 +111,18 @@ Design notes to know about:
 
 Run everything from the repository root; `just --list` shows all our defined recipes.
 
-| I want to…                     | Run                                                                    |
-| ------------------------------ | ---------------------------------------------------------------------- |
-| Run the app with hot reload locally    | `just local-dev` (API on :6767, site on :3000)                         |
-| Run the production-like stack  | `just dev` (podman pod, nginx, same-origin `/api`)                     |
-| Rebuild all data               | `just run-etl 2009 2024` (needs `CENSUS_API_KEY`; about 20–30 minutes) |
-| Re-run one collector           | `just get-data 2020 2024 zoning`                                       |
-| Re-run one cleaner             | `just transform-data clean_zoning`                                     |
-| Lint everything                | `just lint`                                                            |
-| Format                         | `just format` (frontend + SQL); `ruff format` for Python               |
-| Run backend tests              | `just test`                                                            |
-| Run MCP tests (no data needed) | `just test-mcp`                                                        |
-| Run the MCP server locally     | `just mcp` → `http://127.0.0.1:6768/api/mcp`                           |
+| I want to…                          | Run                                                                    |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| Run the app with hot reload locally | `just local-dev` (API on :6767, site on :3000)                         |
+| Run the production-like stack       | `just dev` (podman pod, nginx, same-origin `/api`)                     |
+| Rebuild all data                    | `just run-etl 2009 2024` (needs `CENSUS_API_KEY`; about 20–30 minutes) |
+| Re-run one collector                | `just get-data 2020 2024 zoning`                                       |
+| Re-run one cleaner                  | `just transform-data clean_zoning`                                     |
+| Lint everything                     | `just lint`                                                            |
+| Format                              | `just format` (frontend + SQL); `ruff format` for Python               |
+| Run backend tests                   | `just test`                                                            |
+| Run MCP tests (no data needed)      | `just test-mcp`                                                        |
+| Run the MCP server locally          | `just mcp` → `http://127.0.0.1:6768/api/mcp`                           |
 
 ### Add a new dataset
 
@@ -176,13 +176,14 @@ virtual machine. The API mounts the data directory read-only; the ETL mounts it
 read-write. The frontend is a static Next.js export served by nginx, which also
 proxies `/api/` to the API so the browser sees one origin.
 
-To ship: 
+To ship:
+
 1. SSH to the VM using `ssh <netid>@vtdatacollab.uvm.edu`
 2. Switch to `appuser0` using `sudo su - appuser0`.
 3. Ensure the current directory is "react-vt-data" using `cd react-vt-data` and `pwd`.
 4. Pull the new changes on the main branch using `git pull`.
 5. If data collection, cleaning, or loading code changed (ETL), run `just run-etl 2009 2024`. If these files have no changes, you can skip this step. If there is a DB connection issue for `warehouse.duckdb`, run `just down`, and rerun `just load-data`.
-5. Run `just dev` to restart the app containers. 
+6. Run `just dev` to restart the app containers.
 
 The step-by-step version is in the
 [README](../README.md#virtual-machine-vm-deployment); the verification checklist
