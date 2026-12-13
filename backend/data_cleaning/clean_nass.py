@@ -58,21 +58,27 @@ def build_and_transform(con: duckdb.DuckDBPyConnection) -> None:
                 {number_sql('"CV (%)"')} AS coefficient_of_variation_percent,
                 {code_sql('"CV (%)"')} AS coefficient_of_variation_code,
 
-                LOWER(agg_level_desc) AS agg_level,
+                -- Same geography convention as ACS-5: geo_type picks the
+                -- level, geoid is '50' for the state and the 5-digit FIPS
+                -- for a county, county_fips is NULL on state rows. NASS
+                -- sends '' (not NULL) for county fields on state rows, and
+                -- county_code 998 means "other (combined) counties".
+                LOWER(agg_level_desc) AS geo_type,
+                CASE
+                    WHEN agg_level_desc = 'STATE' THEN state_fips_code
+                    WHEN agg_level_desc = 'COUNTY' AND county_code <> '998'
+                        THEN concat(state_fips_code, county_code)
+                END AS geoid,
+                CASE
+                    WHEN agg_level_desc = 'COUNTY' AND county_code <> '998'
+                        THEN concat(state_fips_code, county_code)
+                END AS county_fips,
                 LOWER(prodn_practice_desc) AS prod_practice,
                 LOWER(sector_desc) AS sector,
                 initcap(state_name) AS state,
-                LOWER(county_name) AS county_name,
-
+                LOWER(NULLIF(county_name, '')) AS county_name,
                 state_fips_code AS state_fips,
-                CASE
-                    WHEN county_code <> '998' THEN county_code
-                END AS county_fips,
-                CASE
-                    WHEN county_code <> '998'
-                    THEN concat(state_fips_code, county_code)
-                END AS fips,
-                county_ansi AS county_ansi,
+                NULLIF(county_ansi, '') AS county_ansi,
 
                 FROM lake.RAW.nass
             """)
